@@ -432,6 +432,30 @@ async function sendFcmToUser(uid, title, body, data = {}, options = {}) {
               },
             }),
       },
+      apns: {
+        headers: {
+          'apns-priority': '10',
+          'apns-push-type': dataOnly && stringData.type === 'call_ended' ? 'background' : 'alert',
+        },
+        payload: {
+          aps: {
+            ...(dataOnly && stringData.type === 'call_ended'
+              ? { 'content-available': 1 }
+              : {
+                  alert: { title, body },
+                  sound: 'ad_chime.wav',
+                  badge: 1,
+                  'mutable-content': 1,
+                  ...(stringData.type === 'incoming_call'
+                    ? {
+                        category: 'CALL_CATEGORY',
+                        'interruption-level': 'time-sensitive',
+                      }
+                    : {}),
+                }),
+          },
+        },
+      },
       ...(dataOnly ? {} : { notification: { title, body } }),
     };
 

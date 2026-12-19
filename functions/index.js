@@ -346,10 +346,10 @@ exports.onTaskSubmissionCreated = onDocumentCreated(
 const DEFAULT_REMINDER_MINUTES = [
   { key: '24h', minutesBefore: 24 * 60, label: '24 hours remaining', channel: 'aranea_connect_tasks' },
   { key: '3h', minutesBefore: 3 * 60, label: '3 hours remaining', channel: 'aranea_connect_tasks' },
-  { key: '1h', minutesBefore: 60, label: '1 hour remaining', channel: 'aranea_connect_deadlines' },
-  { key: '30m', minutesBefore: 30, label: '30 minutes remaining', channel: 'aranea_connect_deadlines' },
-  { key: '10m', minutesBefore: 10, label: '10 minutes remaining', channel: 'aranea_connect_deadlines' },
-  { key: 'due', minutesBefore: 0, label: 'Deadline reached', channel: 'aranea_connect_deadlines' },
+  { key: '1h', minutesBefore: 60, label: '1 hour remaining', channel: 'aranea_connect_deadlines_v2' },
+  { key: '30m', minutesBefore: 30, label: '30 minutes remaining', channel: 'aranea_connect_deadlines_v2' },
+  { key: '10m', minutesBefore: 10, label: '10 minutes remaining', channel: 'aranea_connect_deadlines_v2' },
+  { key: 'due', minutesBefore: 0, label: 'Deadline reached', channel: 'aranea_connect_deadlines_v2' },
 ];
 
 async function collectUserTokens(uid) {
@@ -425,7 +425,7 @@ async function sendFcmToUser(uid, title, body, data = {}, options = {}) {
           : {
               notification: {
                 channelId,
-                sound: channelId === 'aranea_connect_deadlines' ? 'ad_ringtone' : 'ad_chime',
+                sound: channelId === 'aranea_connect_deadlines_v2' ? 'ad_ringtone' : 'ad_chime',
                 icon: '@mipmap/ic_launcher',
                 color: '#DF2531',
                 defaultVibrateTimings: true,
@@ -529,7 +529,7 @@ exports.sendScheduledDeadlineReminders = onSchedule(
               `Task Overdue: ${task.title}`,
               `Assigned to ${task.assignedToName || 'Employee'}.`,
               { type: 'task_overdue', taskId: docSnap.id },
-              { channelId: 'aranea_connect_deadlines' }
+              { channelId: 'aranea_connect_deadlines_v2' }
             );
           }
 
@@ -667,7 +667,7 @@ exports.onCallCreated = onDocumentCreated(
             callerPhoto: call.callerPhoto || '',
             conversationId: call.conversationId || '',
           },
-          { channelId: 'aranea_connect_calls', dataOnly: true }
+          { channelId: 'aranea_connect_calls_v2', dataOnly: true }
         )
       )
     );
@@ -691,7 +691,7 @@ exports.onCallUpdated = onDocumentUpdated(
             'Call ended',
             '',
             { type: 'call_ended', callId: event.params.callId },
-            { channelId: 'aranea_connect_calls', dataOnly: true }
+            { channelId: 'aranea_connect_calls_v2', dataOnly: true }
           )
         )
       );

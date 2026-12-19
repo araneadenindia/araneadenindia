@@ -4,8 +4,8 @@ import styles from './AdConnectPage.module.css';
 
 // Android APK hosted on GitHub Releases to keep the repo and Vercel bundle lightweight.
 const APK_DOWNLOAD_URL =
-  'https://github.com/araneadenindia/araneadenindia/releases/download/ad-connect-v1.0.0/Aranea-Den-Connect-v1.0.0.apk';
-const APK_VERSION = 'v1.0.0';
+  'https://github.com/araneadenindia/araneadenindia/releases/download/ad-connect-v1.0.1/Aranea-Den-Connect-v1.0.1.apk';
+const APK_VERSION = 'v1.0.1';
 const APK_SIZE = '103.6 MB';
 
 // iOS Ad Hoc OTA — flip to `true` ONLY after:
@@ -96,7 +96,7 @@ export const AdConnectPage: React.FC = () => {
             <a
               href={APK_DOWNLOAD_URL}
               className={styles.downloadButton}
-              download="Aranea-Den-Connect-v1.0.0.apk"
+              download="Aranea-Den-Connect-v1.0.1.apk"
               rel="noopener noreferrer"
             >
               <svg
@@ -129,6 +129,7 @@ export const AdConnectPage: React.FC = () => {
               <li>Tap <strong>Download APK</strong> above to save the installer.</li>
               <li>Open the downloaded file and allow <strong>Install unknown apps</strong> if prompted.</li>
               <li>Sign in with your Aranea Den account or Google Sign-In.</li>
+              <li>If updating over an older test build fails, uninstall the previous app first.</li>
             </ol>
           </div>
         ) : (

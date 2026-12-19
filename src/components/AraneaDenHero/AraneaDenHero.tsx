@@ -162,7 +162,7 @@ export const AraneaDenHero: React.FC<AraneaDenHeroProps> = ({ isVisible = true }
           end: mobile ? '+=90%' : '+=110%', // Natural, responsive scroll pacing
           pin: true,
           pinSpacing: true,
-          scrub: 0.5, // Fluid, immediate scrub response without lag or resistance
+          scrub: 0.2, // Crisp, butter-smooth tracking with Lenis (no double-lag)
           invalidateOnRefresh: true,
         },
       });
@@ -261,17 +261,17 @@ export const AraneaDenHero: React.FC<AraneaDenHeroProps> = ({ isVisible = true }
         );
       }
 
-      // 8. Masked headline lines rise up
+      // 8. Masked headline lines rise up briskly so they never stall half-clipped
       tl.to(
         [line1, line2, line3],
         {
           yPercent: 0,
           opacity: 1,
-          stagger: 0.08,
+          stagger: 0.05,
           ease: 'power3.out',
-          duration: 0.28,
+          duration: 0.22,
         },
-        0.42
+        0.34
       );
 
       // ==========================================
@@ -449,17 +449,23 @@ export const AraneaDenHero: React.FC<AraneaDenHeroProps> = ({ isVisible = true }
                 fieldLabel="Hero Topline"
                 value={heroData.headline1}
               >
-                <p className={styles.narrative} style={{ fontSize: '1.1rem', fontWeight: 600 }}>
-                  {heroData.headline1 || 'We Weave Your Digital Excellence.'}
-                </p>
+                <h2 className={styles.heroSlogan}>
+                  <span className={styles.sloganWhite}>{heroData.headline1 || 'WE WEAVE YOUR'}</span>{' '}
+                  <span
+                    className={styles.sloganRed}
+                    data-text={heroData.headline2 || 'DIGITAL EXCELLENCE.'}
+                  >
+                    {heroData.headline2 || 'DIGITAL EXCELLENCE.'}
+                  </span>
+                </h2>
               </EditableField>
               <EditableField
                 fieldPath="home.hero.narrative"
                 fieldLabel="Hero Subtitle"
                 value={heroData.narrative}
               >
-                <p className={styles.narrative} style={{ marginTop: '0.4rem', fontSize: '0.9rem', opacity: 0.8 }}>
-                  {heroData.narrative || 'Crafted to help your brand move, stand out, and grow online.'}
+                <p className={styles.heroSubSlogan}>
+                  {heroData.narrative || 'Crafted to help your business move, stand out, and grow online.'}
                 </p>
               </EditableField>
             </div>

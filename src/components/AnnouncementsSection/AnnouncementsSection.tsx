@@ -24,16 +24,16 @@ const SAMPLE_REG_LINK = 'https://forms.gle/JSXfFGGESx6U2Mhr8';
 // Fallback data shown while API loads or if CMS has no entries yet
 const FALLBACK_ANNOUNCEMENTS: AnnouncementItem[] = [
   { id: 'district-youth-festival-2026', title: 'District Youth Festival – 2026', image: '/announcements/district-youth-festival-2026.jpg', date: '29 SEPTEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
-  { id: 'sriyasjaan-collab', title: 'Sriyasjaan Creative Collaboration', image: '/portfolio-thumbs/sriyasjaan.jpg', date: '24 SEPTEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
-  { id: 'hackathon-2026', title: 'Aranea Code Nexus Hackathon', image: '/portfolio-thumbs/thor.jpg', date: '08 OCTOBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
-  { id: 'ai-masterclass', title: 'Systems Architecture & AI Masterclass', image: '/portfolio-thumbs/cornercraft.jpg', date: '16 OCTOBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
-  { id: 'imperial-visuals-launch', title: 'AD Imperial Visuals Creative Suite', image: '/portfolio-thumbs/creators.jpg', date: '25 OCTOBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
-  { id: 'iot-hardware-labs', title: 'Hardware & Embedded Solutions Lab', image: '/portfolio-thumbs/viraj.jpg', date: '03 NOVEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
-  { id: 'brand-identity-sprint', title: 'Brand Identity Sprint — Q4', image: '/portfolio-thumbs/meghana.jpg', date: '12 NOVEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
-  { id: 'web-dev-intake', title: 'Premium Web Platform Intake', image: '/portfolio-thumbs/makaan.jpg', date: '21 NOVEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
-  { id: 'digital-marketing-summit', title: 'Growth Strategy Summit', image: '/portfolio-thumbs/nri360.jpg', date: '02 DECEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
-  { id: 'mobile-app-workshop', title: 'Mobile App Development Bootcamp', image: '/portfolio-thumbs/pooja.jpg', date: '11 DECEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
-  { id: 'uiux-critique', title: 'Open UI/UX Design Critique', image: '/portfolio-thumbs/pandp.jpg', date: '19 DECEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
+  { id: 'sriyasjaan-collab', title: 'Sriyasjaan Creative Collaboration', image: '/announcements/ad-sample-announcement-1.svg', date: '24 SEPTEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
+  { id: 'hackathon-2026', title: 'Aranea Code Nexus Hackathon', image: '/announcements/ad-sample-announcement-2.svg', date: '08 OCTOBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
+  { id: 'ai-masterclass', title: 'Systems Architecture & AI Masterclass', image: '/announcements/ad-sample-announcement-3.svg', date: '16 OCTOBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
+  { id: 'imperial-visuals-launch', title: 'AD Imperial Visuals Creative Suite', image: '/announcements/ad-sample-announcement-4.svg', date: '25 OCTOBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
+  { id: 'iot-hardware-labs', title: 'Hardware & Embedded Solutions Lab', image: '/announcements/ad-sample-announcement-5.svg', date: '03 NOVEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
+  { id: 'brand-identity-sprint', title: 'Brand Identity Sprint — Q4', image: '/announcements/ad-sample-announcement-6.svg', date: '12 NOVEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
+  { id: 'web-dev-intake', title: 'Premium Web Platform Intake', image: '/announcements/ad-sample-announcement-7.svg', date: '21 NOVEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
+  { id: 'digital-marketing-summit', title: 'Growth Strategy Summit', image: '/announcements/ad-sample-announcement-8.svg', date: '02 DECEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
+  { id: 'mobile-app-workshop', title: 'Mobile App Development Bootcamp', image: '/announcements/ad-sample-announcement-9.svg', date: '11 DECEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
+  { id: 'uiux-critique', title: 'Open UI/UX Design Critique', image: '/announcements/ad-sample-announcement-10.svg', date: '19 DECEMBER 2026', button_title: 'Register Now', button_link: SAMPLE_REG_LINK },
 ];
 
 export const AnnouncementsSection: React.FC = () => {
@@ -60,10 +60,36 @@ export const AnnouncementsSection: React.FC = () => {
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [editingItemIndex, setEditingItemIndex] = useState(0);
 
+  const announcementsData = activeContent.home?.announcements || {
+    eyebrow: 'LATEST UPDATES',
+    title: 'ANNOUNCEMENTS',
+    items: [],
+  };
+
+  const rawItems = announcementsData.items && announcementsData.items.length > 0
+    ? announcementsData.items
+    : FALLBACK_ANNOUNCEMENTS.map((f) => ({
+        id: f.id,
+        title: f.title,
+        media: { type: 'image' as const, url: f.image, alt: f.title },
+        eventDate: f.date,
+        buttonTitle: f.button_title || 'Register Now',
+        buttonLink: f.button_link || SAMPLE_REG_LINK,
+      }));
+
+  const announcements: AnnouncementItem[] = rawItems.map((item) => ({
+    id: item.id,
+    title: item.title,
+    image: item.media?.url || '/announcements/district-youth-festival-2026.jpg',
+    date: item.eventDate,
+    button_title: item.buttonTitle || 'Register Now',
+    button_link: item.buttonLink || SAMPLE_REG_LINK,
+  }));
+
   const handleOpenButtonModal = (e: React.MouseEvent, index: number) => {
     e.preventDefault();
     e.stopPropagation();
-    const targetItem = rawItems[index] || {} as any;
+    const targetItem = rawItems[index] || ({} as any);
     setEditingBtnIndex(index);
     setEditingBtnTitle(targetItem?.buttonTitle || 'Register Now');
     setEditingBtnLink(targetItem?.buttonLink || '');
@@ -100,55 +126,26 @@ export const AnnouncementsSection: React.FC = () => {
     setIsItemModalOpen(false);
   };
 
-  const announcementsData = activeContent.home?.announcements || {
-    eyebrow: 'LATEST UPDATES',
-    title: 'ANNOUNCEMENTS',
-    items: [],
-  };
-
-  const rawItems = announcementsData.items && announcementsData.items.length > 0
-    ? announcementsData.items
-    : FALLBACK_ANNOUNCEMENTS.map((f) => ({
-        id: f.id,
-        title: f.title,
-        media: { type: 'image' as const, url: f.image, alt: f.title },
-        eventDate: f.date,
-        buttonTitle: f.button_title || 'Register Now',
-        buttonLink: f.button_link || SAMPLE_REG_LINK,
-      }));
-
-  const announcements: AnnouncementItem[] = rawItems.map((item) => ({
-    id: item.id,
-    title: item.title,
-    image: item.media?.url || '/announcements/district-youth-festival-2026.jpg',
-    date: item.eventDate,
-    button_title: item.buttonTitle || 'Register Now',
-    button_link: item.buttonLink || SAMPLE_REG_LINK,
-  }));
-
   const extendedSlides = useMemo(() => {
     if (announcements.length === 0) return [];
-
     return [
-      announcements[announcements.length - 1], // Clone of last item (index 0)
-      ...announcements,                         // Real items (indices 1 to length)
-      announcements[0],                         // Clone of first item (index length + 1)
+      announcements[announcements.length - 1],
+      ...announcements,
+      announcements[0],
     ];
   }, [announcements]);
 
-
   const [trackIndex, setTrackIndex] = useState(1);
   const [isTransitioning, setIsTransitioning] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalIndex, setModalIndex] = useState(0);
 
   const sectionRef = useRef<HTMLElement>(null);
   const touchStartXRef = useRef<number | null>(null);
 
-  // Real active index (0 to announcements.length - 1)
   const activeRealIndex = (trackIndex - 1 + announcements.length) % announcements.length;
 
-  // Prev / Next actions
   const handlePrev = useCallback(() => {
     setIsTransitioning(true);
     setTrackIndex((prev) => prev - 1);
@@ -159,7 +156,11 @@ export const AnnouncementsSection: React.FC = () => {
     setTrackIndex((prev) => prev + 1);
   }, []);
 
-  // Handle transition end for seamless infinite loop wrapping
+  const goToSlide = useCallback((idx: number) => {
+    setIsTransitioning(true);
+    setTrackIndex(idx + 1);
+  }, []);
+
   const handleTransitionEnd = () => {
     if (trackIndex >= extendedSlides.length - 1) {
       setIsTransitioning(false);
@@ -170,8 +171,6 @@ export const AnnouncementsSection: React.FC = () => {
     }
   };
 
-
-  // Re-enable CSS transition on the next frame after instant index wrap
   useEffect(() => {
     if (!isTransitioning) {
       const raf = requestAnimationFrame(() => {
@@ -183,19 +182,22 @@ export const AnnouncementsSection: React.FC = () => {
     }
   }, [isTransitioning]);
 
-  // Modal Prev / Next
-  const handleModalPrev = useCallback((e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    setModalIndex((prev) => (prev === 0 ? announcements.length - 1 : prev - 1));
-  }, [announcements.length]);
+  const handleModalPrev = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      setModalIndex((prev) => (prev === 0 ? announcements.length - 1 : prev - 1));
+    },
+    [announcements.length]
+  );
 
-  const handleModalNext = useCallback((e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    setModalIndex((prev) => (prev === announcements.length - 1 ? 0 : prev + 1));
-  }, [announcements.length]);
+  const handleModalNext = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      setModalIndex((prev) => (prev === announcements.length - 1 ? 0 : prev + 1));
+    },
+    [announcements.length]
+  );
 
-
-  // Open modal at specified index
   const handleCardClick = (index: number) => {
     setModalIndex(index);
     setIsModalOpen(true);
@@ -205,18 +207,18 @@ export const AnnouncementsSection: React.FC = () => {
     setIsModalOpen(false);
   };
 
-  // Continuous smooth auto-slide every 2.6 seconds (pauses only when modal is open or in edit mode)
+  // Calm editorial auto-advance every 5.5s, paused on hover, modal open, or edit mode
   useEffect(() => {
-    if (isModalOpen || canEdit) return;
+    if (isModalOpen || canEdit || isPaused || announcements.length <= 1) return;
 
     const interval = setInterval(() => {
       handleNext();
-    }, 2600);
+    }, 5500);
 
     return () => clearInterval(interval);
-  }, [isModalOpen, canEdit, handleNext]);
+  }, [isModalOpen, canEdit, isPaused, announcements.length, handleNext]);
 
-  // Lock body scroll and listen for escape / arrow keys when modal is open
+  // Modal keyboard controls
   useEffect(() => {
     if (!isModalOpen) return;
 
@@ -234,14 +236,12 @@ export const AnnouncementsSection: React.FC = () => {
     };
 
     window.addEventListener('keydown', handleKeyDown);
-
     return () => {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isModalOpen, handleModalPrev, handleModalNext]);
 
-  // Touch swipe support for mobile
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartXRef.current = e.touches[0].clientX;
   };
@@ -261,7 +261,7 @@ export const AnnouncementsSection: React.FC = () => {
     touchStartXRef.current = null;
   };
 
-  // GSAP scroll entrance animation
+  // GSAP scroll entrance
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
@@ -270,8 +270,7 @@ export const AnnouncementsSection: React.FC = () => {
     if (prefersReducedMotion) return;
 
     const ctx = gsap.context(() => {
-      const stage = section.querySelector(`.${styles.stageWrapper}`);
-
+      const stage = section.querySelector(`.${styles.stageCard}`);
       if (stage) {
         gsap.fromTo(
           stage,
@@ -296,66 +295,61 @@ export const AnnouncementsSection: React.FC = () => {
   const activeCurrentItem = announcements[activeRealIndex];
   const activeModalItem = announcements[modalIndex];
 
+  if (!activeCurrentItem) return null;
 
   return (
     <section
       ref={sectionRef}
       className={styles.section}
       aria-label="Announcements"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
     >
       <div className={styles.container}>
-        {/* Left Red Arrow (Pure red chevron, no circle) */}
-        <button
-          type="button"
-          className={`${styles.sideNavBtn} ${styles.sideNavPrev}`}
-          onClick={handlePrev}
-          aria-label="Previous announcement"
-        >
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-
-        {/* Centered Editorial 16:9 Stage */}
-        <div className={styles.stageWrapper}>
-          {/* Header Bar — perfectly aligned with the card */}
-          <div className={styles.headerBar}>
-            <div className={styles.headerLeft}>
-              <div className={styles.eyebrow}>
-                <span className={styles.crimsonDot} aria-hidden="true" />
-                <EditableField
-                  fieldPath="home.announcements.eyebrow"
-                  fieldLabel="Announcements Eyebrow"
-                  value={announcementsData.eyebrow}
-                >
-                  <span className={styles.eyebrowText}>{announcementsData.eyebrow}</span>
-                </EditableField>
-              </div>
-              <EditableField
-                fieldPath="home.announcements.title"
-                fieldLabel="Announcements Title"
-                value={announcementsData.title}
-              >
-                <h2 className={styles.sectionTitle}>
-                  {announcementsData.title}
-                </h2>
-              </EditableField>
-            </div>
-
-            <div className={styles.slideCounter} aria-live="polite">
-              <span className={styles.counterCurrent}>
-                {String(activeRealIndex + 1).padStart(2, '0')}
-              </span>
-              <span className={styles.counterDivider}>/</span>
-              <span className={styles.counterTotal}>
-                {String(announcements.length).padStart(2, '0')}
-              </span>
-            </div>
+        {/* Editorial Header Row */}
+        <div className={styles.headerBar}>
+          <div className={styles.headerLeft}>
+            <EditableField
+              fieldPath="home.announcements.title"
+              fieldLabel="Announcements Title"
+              value={announcementsData.title}
+            >
+              <h2 className={styles.sectionTitle}>{announcementsData.title}</h2>
+            </EditableField>
           </div>
 
-          {/* 16:9 Single Card Viewport */}
+          {/* Bare Arrow Navigation */}
+          <div className={styles.headerControls}>
+            <div className={styles.navBtnGroup}>
+              <button
+                type="button"
+                className={styles.navBtn}
+                onClick={handlePrev}
+                aria-label="Previous announcement"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className={styles.navBtn}
+                onClick={handleNext}
+                aria-label="Next announcement"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Split Editorial Showcase */}
+        <div className={styles.stageCard}>
+          {/* Left: Clean Unobstructed 16:9 Visual Slider */}
           <div
-            className={styles.sliderViewport}
+            className={styles.mediaViewport}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
@@ -364,7 +358,7 @@ export const AnnouncementsSection: React.FC = () => {
               style={{
                 transform: `translateX(-${trackIndex * 100}%)`,
                 transition: isTransitioning
-                  ? 'transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)'
+                  ? 'transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)'
                   : 'none',
               }}
               onTransitionEnd={handleTransitionEnd}
@@ -380,87 +374,36 @@ export const AnnouncementsSection: React.FC = () => {
                 return (
                   <div
                     key={`${item.id}-${idx}`}
-                    className={styles.cardSlide}
-                    onClick={canEdit ? undefined : () => handleCardClick(activeRealIndex)}
+                    className={styles.mediaSlide}
+                    onClick={canEdit ? undefined : () => handleCardClick(origIndex)}
                     role={canEdit ? undefined : 'button'}
                     tabIndex={canEdit ? undefined : 0}
-                    onKeyDown={canEdit ? undefined : (e) => e.key === 'Enter' && handleCardClick(activeRealIndex)}
-                    aria-label={`${item.title} — Click to expand full screen`}
+                    onKeyDown={canEdit ? undefined : (e) => e.key === 'Enter' && handleCardClick(origIndex)}
+                    aria-label={`${item.title} — Inspect full flyer`}
                   >
                     <EditableMedia
                       mediaPath={`home.announcements.items.${origIndex}.media`}
                       mediaLabel={`Announcement #${origIndex + 1} Flyer`}
                       media={rawItems[origIndex]?.media || { type: 'image', url: item.image, alt: item.title }}
-                      className={styles.cardImage}
+                      className={styles.slideImage}
                     >
                       <img
                         src={item.image}
                         alt={item.title}
-                        className={styles.cardImage}
+                        className={styles.slideImage}
                         loading={idx <= 2 ? 'eager' : 'lazy'}
                       />
                     </EditableMedia>
 
-                    {/* Light curved red bottom-left gradient */}
-                    <div className={styles.cardGradientOverlay} aria-hidden="true" />
-
-                    {/* Crisp White Title */}
-                    <h3 className={`${styles.cardTitle} ${styles.cardTitleWithBtn} ${canEdit ? styles.cardTitleEditable : ''}`}>
-                      <EditableField
-                        fieldPath={`home.announcements.items.${origIndex}.title`}
-                        fieldLabel={`Announcement #${origIndex + 1} Title`}
-                        value={item.title}
-                      >
-                        <span>{item.title}</span>
-                      </EditableField>
-                    </h3>
-
-                    {/* Action / Register Button */}
-                    {canEdit ? (
-                      <button
-                        type="button"
-                        className={`${styles.cardActionBtn} ${styles.cardActionBtnEditable}`}
-                        onClick={(e) => handleOpenButtonModal(e, origIndex)}
-                        title={`Click to edit button text & link for "${item.title}"`}
-                        aria-label={`Edit Button for ${item.title}`}
-                      >
-                        <span>{item.button_title || 'Register Now'}</span>
-                        <span className={styles.editBtnBadge}>✎ EDIT BUTTON</span>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                          <polyline points="15 3 21 3 21 9" />
-                          <line x1="10" y1="14" x2="21" y2="3" />
-                        </svg>
-                      </button>
-                    ) : (
-                      <a
-                        href={item.button_link || SAMPLE_REG_LINK}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={styles.cardActionBtn}
-                        onClick={(e) => e.stopPropagation()}
-                        title={`${item.button_title || 'Register Now'} — Opens link`}
-                        aria-label={`${item.button_title || 'Register Now'} for ${item.title}`}
-                      >
-                        <span>{item.button_title || 'Register Now'}</span>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                          <polyline points="15 3 21 3 21 9" />
-                          <line x1="10" y1="14" x2="21" y2="3" />
-                        </svg>
-                      </a>
-                    )}
-
-                    {/* Fullscreen Expand Hint Badge */}
                     {!canEdit && (
-                      <div className={styles.expandBadge} aria-hidden="true" title="View Fullscreen">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <span className={styles.expandHint} aria-hidden="true" title="View Fullscreen">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="15 3 21 3 21 9" />
                           <polyline points="9 21 3 21 3 15" />
                           <line x1="21" y1="3" x2="14" y2="10" />
                           <line x1="3" y1="21" x2="10" y2="14" />
                         </svg>
-                      </div>
+                      </span>
                     )}
                   </div>
                 );
@@ -468,104 +411,136 @@ export const AnnouncementsSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Centered Bottom Meta: Dots + Full Date */}
-          <div className={styles.bottomMeta}>
-            <div className={styles.paginationDots} role="tablist" aria-label="Slide indicators">
-              {announcements.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeRealIndex === idx}
-                  className={`${styles.dot} ${activeRealIndex === idx ? styles.dotActive : ''}`}
-                  onClick={() => {
-                    setIsTransitioning(true);
-                    setTrackIndex(idx + 1);
-                  }}
-                  aria-label={`Go to slide ${idx + 1}`}
-                />
-              ))}
-            </div>
-            <EditableField
-              fieldPath={`home.announcements.items.${activeRealIndex}.eventDate`}
-              fieldLabel={`Announcement #${activeRealIndex + 1} Date`}
-              value={activeCurrentItem.date}
-            >
-              <span className={styles.slideDate}>{activeCurrentItem.date}</span>
-            </EditableField>
-          </div>
+          {/* Right: Editorial Details Panel */}
+          <div className={styles.detailsPanel}>
+            <div className={styles.detailsTop}>
+              <div className={styles.metaRow}>
+                <EditableField
+                  fieldPath={`home.announcements.items.${activeRealIndex}.eventDate`}
+                  fieldLabel={`Announcement #${activeRealIndex + 1} Date`}
+                  value={activeCurrentItem.date}
+                >
+                  <time className={styles.eventDate}>{activeCurrentItem.date}</time>
+                </EditableField>
+              </div>
 
-          {canEdit && (
-            <div className={styles.adminActionBar}>
-              <button
-                type="button"
-                className={styles.adminActionBtn}
-                onClick={() => handleOpenItemModal(activeRealIndex)}
-                title="Edit all fields of this announcement card in a single modal"
-              >
-                ✎ EDIT CARD #{activeRealIndex + 1}
-              </button>
-              <button
-                type="button"
-                className={`${styles.adminActionBtn} ${styles.adminAddBtn}`}
-                onClick={() => {
-                  const count = rawItems.length + 1;
-                  const newAnn: CmsAnnouncementItem = {
-                    id: `ann-${Date.now()}`,
-                    title: `NEW ANNOUNCEMENT 0${count}`,
-                    eventDate: 'COMING SOON',
-                    buttonTitle: 'Register Now',
-                    buttonLink: SAMPLE_REG_LINK,
-                    media: {
-                      type: 'image',
-                      url: '/announcements/district-youth-festival-2026.jpg',
-                      alt: 'New Announcement Flyer',
-                    },
-                  };
-                  addCollectionItem('home.announcements.items', newAnn);
-                }}
-              >
-                + ADD ANNOUNCEMENT
-              </button>
-              <button
-                type="button"
-                className={styles.adminActionBtn}
-                onClick={() => {
-                  duplicateCollectionItem('home.announcements.items', activeRealIndex);
-                }}
-              >
-                ⧉ DUPLICATE
-              </button>
-              <button
-                type="button"
-                className={`${styles.adminActionBtn} ${styles.adminDeleteBtn}`}
-                onClick={() => {
-                  if (window.confirm(`Delete announcement "${announcements[activeRealIndex]?.title}"?`)) {
-                    removeCollectionItem('home.announcements.items', activeRealIndex);
-                  }
-                }}
-              >
-                🗑 REMOVE
-              </button>
+              <h3 className={`${styles.announcementTitle} ${canEdit ? styles.titleEditable : ''}`}>
+                <EditableField
+                  fieldPath={`home.announcements.items.${activeRealIndex}.title`}
+                  fieldLabel={`Announcement #${activeRealIndex + 1} Title`}
+                  value={activeCurrentItem.title}
+                >
+                  <span>{activeCurrentItem.title}</span>
+                </EditableField>
+              </h3>
             </div>
-          )}
+
+            <div className={styles.detailsMiddle}>
+              <div className={styles.actionRow}>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className={`${styles.primaryActionBtn} ${styles.primaryActionEditable}`}
+                    onClick={(e) => handleOpenButtonModal(e, activeRealIndex)}
+                    title={`Click to edit button text & link for "${activeCurrentItem.title}"`}
+                  >
+                    <span>{activeCurrentItem.button_title || 'Register Now'}</span>
+                    <span className={styles.editBtnBadge}>✎ EDIT BUTTON</span>
+                  </button>
+                ) : (
+                  <a
+                    href={activeCurrentItem.button_link || SAMPLE_REG_LINK}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.primaryActionBtn}
+                    title={`${activeCurrentItem.button_title || 'Register Now'} — Opens link`}
+                  >
+                    <span>{activeCurrentItem.button_title || 'Register Now'}</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="7" y1="17" x2="17" y2="7" />
+                      <polyline points="7 7 17 7 17 17" />
+                    </svg>
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Right Red Arrow (Pure red chevron, no circle) */}
-        <button
-          type="button"
-          className={`${styles.sideNavBtn} ${styles.sideNavNext}`}
-          onClick={handleNext}
-          aria-label="Next announcement"
-        >
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
+        {/* Clean Architectural Segmented Progress Strip */}
+        <div className={styles.segmentRail} role="tablist" aria-label="Announcement slides">
+          {announcements.map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={activeRealIndex === idx}
+              aria-label={`${String(idx + 1).padStart(2, '0')} — ${item.title}`}
+              title={`${String(idx + 1).padStart(2, '0')} · ${item.title}`}
+              className={`${styles.segmentBar} ${activeRealIndex === idx ? styles.segmentBarActive : ''}`}
+              onClick={() => goToSlide(idx)}
+            />
+          ))}
+        </div>
+
+        {canEdit && (
+          <div className={styles.adminActionBar}>
+            <button
+              type="button"
+              className={styles.adminActionBtn}
+              onClick={() => handleOpenItemModal(activeRealIndex)}
+              title="Edit all fields of this announcement card in a single modal"
+            >
+              ✎ EDIT CARD #{activeRealIndex + 1}
+            </button>
+            <button
+              type="button"
+              className={`${styles.adminActionBtn} ${styles.adminAddBtn}`}
+              onClick={() => {
+                const count = rawItems.length + 1;
+                const newAnn: CmsAnnouncementItem = {
+                  id: `ann-${Date.now()}`,
+                  title: `NEW ANNOUNCEMENT 0${count}`,
+                  eventDate: 'COMING SOON',
+                  buttonTitle: 'Register Now',
+                  buttonLink: SAMPLE_REG_LINK,
+                  media: {
+                    type: 'image',
+                    url: '/announcements/district-youth-festival-2026.jpg',
+                    alt: 'New Announcement Flyer',
+                  },
+                };
+                addCollectionItem('home.announcements.items', newAnn);
+              }}
+            >
+              + ADD ANNOUNCEMENT
+            </button>
+            <button
+              type="button"
+              className={styles.adminActionBtn}
+              onClick={() => {
+                duplicateCollectionItem('home.announcements.items', activeRealIndex);
+              }}
+            >
+              ⧉ DUPLICATE
+            </button>
+            <button
+              type="button"
+              className={`${styles.adminActionBtn} ${styles.adminDeleteBtn}`}
+              onClick={() => {
+                if (window.confirm(`Delete announcement "${announcements[activeRealIndex]?.title}"?`)) {
+                  removeCollectionItem('home.announcements.items', activeRealIndex);
+                }
+              }}
+            >
+              🗑 REMOVE
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          FULL SCREEN LIGHTBOX MODAL WITH BACKGROUND BLUR
+          FULL SCREEN LIGHTBOX MODAL (Clean Unobstructed Flyer + Footer Bar)
           ───────────────────────────────────────────────────────────── */}
       {isModalOpen && activeModalItem && (
         <div
@@ -579,78 +554,69 @@ export const AnnouncementsSection: React.FC = () => {
             className={styles.modalContent}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Close Button */}
-            <button
-              type="button"
-              className={styles.modalCloseBtn}
-              onClick={handleCloseModal}
-              aria-label="Close fullscreen modal"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
+            <div className={styles.modalMediaWrap}>
+              <img
+                src={activeModalItem.image}
+                alt={activeModalItem.title}
+                className={styles.modalImage}
+              />
 
-            {/* Modal Prev Button */}
-            <button
-              type="button"
-              className={`${styles.modalNavBtn} ${styles.modalNavPrev}`}
-              onClick={handleModalPrev}
-              aria-label="Previous announcement"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
-            </button>
+              <button
+                type="button"
+                className={styles.modalCloseBtn}
+                onClick={handleCloseModal}
+                aria-label="Close fullscreen modal"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
 
-            {/* Modal Next Button */}
-            <button
-              type="button"
-              className={`${styles.modalNavBtn} ${styles.modalNavNext}`}
-              onClick={handleModalNext}
-              aria-label="Next announcement"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </button>
+              <button
+                type="button"
+                className={`${styles.modalNavBtn} ${styles.modalNavPrev}`}
+                onClick={handleModalPrev}
+                aria-label="Previous announcement"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
 
-            {/* Full Date Tag in Modal */}
-            <span className={styles.modalDateTag}>{activeModalItem.date}</span>
+              <button
+                type="button"
+                className={`${styles.modalNavBtn} ${styles.modalNavNext}`}
+                onClick={handleModalNext}
+                aria-label="Next announcement"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </div>
 
-            {/* Fullscreen Image */}
-            <img
-              src={activeModalItem.image}
-              alt={activeModalItem.title}
-              className={styles.modalImage}
-            />
+            <div className={styles.modalFooterBar}>
+              <div className={styles.modalMeta}>
+                <span className={styles.modalDateTag}>{activeModalItem.date}</span>
+                <h3 className={styles.modalTitle}>{activeModalItem.title}</h3>
+              </div>
 
-            {/* Light curved red bottom-left gradient */}
-            <div className={styles.cardGradientOverlay} aria-hidden="true" />
-
-            {/* White Title */}
-            <h3 className={`${styles.modalTitle} ${styles.modalTitleWithBtn}`}>
-              {activeModalItem.title}
-            </h3>
-
-            {/* Modal Action / Register Button */}
-            <a
-              href={activeModalItem.button_link || SAMPLE_REG_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.modalActionBtn}
-              onClick={(e) => e.stopPropagation()}
-              title={`${activeModalItem.button_title || 'Register Now'} — Opens link`}
-              aria-label={`${activeModalItem.button_title || 'Register Now'} for ${activeModalItem.title}`}
-            >
-              <span>{activeModalItem.button_title || 'Register Now'}</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                <polyline points="15 3 21 3 21 9" />
-                <line x1="10" y1="14" x2="21" y2="3" />
-              </svg>
-            </a>
+              <a
+                href={activeModalItem.button_link || SAMPLE_REG_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.modalActionBtn}
+                onClick={(e) => e.stopPropagation()}
+                title={`${activeModalItem.button_title || 'Register Now'} — Opens link`}
+              >
+                <span>{activeModalItem.button_title || 'Register Now'}</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="7" y1="17" x2="17" y2="7" />
+                  <polyline points="7 7 17 7 17 17" />
+                </svg>
+              </a>
+            </div>
           </div>
         </div>
       )}

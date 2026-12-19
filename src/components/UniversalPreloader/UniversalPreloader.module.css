@@ -55,13 +55,11 @@
   will-change: opacity;
 }
 
-/* Center Brandmark Stage - Starts at opacity: 0 and centered to prevent initial jump */
+/* Center Brandmark Stage - Flexbox-centered in overlay so GSAP scale/opacity never conflicts with translate */
 .brandStage {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: clamp(340px, 50vw, 680px);
+  position: relative;
+  width: clamp(240px, 48vw, 680px);
+  max-width: calc(100vw - 40px);
   aspect-ratio: 1175 / 265;
   display: flex;
   align-items: center;
@@ -175,6 +173,6 @@
 
 @media (max-width: 768px) {
   .brandStage {
-    width: clamp(280px, 86vw, 420px);
+    width: clamp(220px, 82vw, 400px);
   }
 }

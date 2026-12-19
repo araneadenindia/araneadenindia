@@ -52,3 +52,15 @@ insta_reels.json
 
 /Reels Video Files/
 /public/Reels Video Files/
+
+# Native mobile apps, build artifacts & internal documents
+/aranea_connect_flutter/
+/android/
+/functions/node_modules/
+/Documents/
+*.apk
+*.aab
+*.docx
+*.pdf
+capacitor.config.ts
+

@@ -1,31 +1,18 @@
 /* ============================================================
-   AD EXPERIENCES — HOMEPAGE SHOWCASE (LIGHT MODE)
-   Full-width cards scroll layout: Title + Rich Matter (Left),
-   One Image (Right). No category tabs, no numberings, no badges.
+   AD EXPERIENCES — CLEAN ARCHITECTURAL CASE STUDY SHOWCASE
+   - Restrained single-eyebrow header (zero redundant taglines)
+   - Flush split layout with curated browser viewport frame
+   - Flat architectural CTA buttons matching Aranea Den system
    ============================================================ */
 
 .section {
   width: 100%;
-  padding: clamp(72px, 9vh, 120px) 0 clamp(64px, 8vh, 96px) 0;
+  padding: clamp(68px, 8.5vh, 108px) 0;
   background-color: var(--color-bg-primary, #F8F8F5);
   color: var(--color-black, #0B0B0C);
   position: relative;
-  overflow: hidden;
   border-top: 1px solid rgba(11, 11, 12, 0.08);
   box-sizing: border-box;
-}
-
-.ambientGlow {
-  position: absolute;
-  top: 15%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(1100px, 95vw);
-  height: 600px;
-  background: radial-gradient(circle, rgba(223, 37, 49, 0.04) 0%, transparent 70%);
-  pointer-events: none;
-  filter: blur(80px);
-  z-index: 1;
 }
 
 .container {
@@ -34,138 +21,187 @@
   margin: 0 auto;
   padding: 0 var(--gutter-desktop, 48px);
   position: relative;
-  z-index: 2;
   box-sizing: border-box;
 }
 
-/* ── Section Header ── */
+/* ── Clean Editorial Header ── */
 .header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: clamp(24px, 3vh, 36px);
+  margin-bottom: clamp(32px, 4.5vh, 48px);
+  border-bottom: 1px solid rgba(11, 11, 12, 0.1);
+}
+
+.headerLeft {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  max-width: 960px;
-  margin-bottom: clamp(48px, 6vh, 64px);
+  max-width: 720px;
 }
 
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: clamp(14px, 2vh, 18px);
+  margin-bottom: 12px;
 }
 
 .marker {
   width: 8px;
   height: 8px;
-  background-color: var(--color-crimson, #df2531);
+  background-color: var(--color-crimson, #DF2531);
   display: inline-block;
   flex-shrink: 0;
 }
 
 .eyebrowText {
-  font-family: var(--font-mono, monospace);
-  font-size: 13px;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--color-crimson, #df2531);
+  color: var(--color-crimson, #DF2531);
 }
 
 .heading {
-  margin: 0 0 14px 0;
-  font-family: var(--font-display, 'Mokoto', sans-serif);
-  font-size: clamp(30px, 3.8vw, 50px);
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: 0.01em;
+  margin: 0 0 12px 0;
+  font-family: var(--font-display, 'Exo', sans-serif);
+  font-size: clamp(28px, 3.2vw, 44px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
   text-transform: uppercase;
   color: var(--color-black, #0B0B0C);
 }
 
-.supportingLine {
-  margin: 0 0 16px 0;
-  font-family: var(--font-sans, 'Exo', sans-serif);
-  font-size: clamp(18px, 1.4vw, 22px);
-  font-style: italic;
-  font-weight: 500;
-  color: var(--color-crimson, #df2531);
-  letter-spacing: -0.01em;
-}
-
 .headerDescription {
   margin: 0;
-  font-family: 'Figtree', sans-serif;
-  font-size: clamp(15px, 1.1vw, 17px);
-  line-height: 1.65;
+  font-family: 'Figtree', var(--font-sans, sans-serif);
+  font-size: clamp(15px, 1.05vw, 16.5px);
+  line-height: 1.6;
   color: var(--color-text-secondary, #424348);
-  max-width: 800px;
+  max-width: 600px;
 }
 
-/* ── Full Cards Vertical Scroll List ── */
+.allWorkLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-black, #0B0B0C);
+  text-decoration: none;
+  padding: 10px 18px;
+  border: 1px solid rgba(11, 11, 12, 0.14);
+  border-radius: 6px;
+  background-color: #FFFFFF;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.allWorkLink:hover {
+  background-color: var(--color-black, #0B0B0C);
+  border-color: var(--color-black, #0B0B0C);
+  color: #FFFFFF;
+}
+
+/* ── Showcase Vertical List ── */
 .showcaseList {
   display: flex;
   flex-direction: column;
-  gap: clamp(32px, 4vw, 48px);
+  gap: clamp(24px, 3.2vh, 36px);
   width: 100%;
 }
 
 .showcaseCard {
   display: grid;
-  grid-template-columns: 1.25fr 0.95fr;
-  align-items: center;
-  gap: clamp(28px, 4vw, 56px);
-  padding: clamp(28px, 3.5vw, 48px);
-  border-radius: 18px;
+  grid-template-columns: minmax(300px, 0.92fr) minmax(0, 1.18fr);
+  align-items: stretch;
+  border-radius: 12px;
   background-color: #FFFFFF;
-  border: 1px solid rgba(11, 11, 12, 0.08);
-  box-shadow: 0 6px 26px rgba(11, 11, 12, 0.04);
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.3s ease;
+  border: 1px solid rgba(11, 11, 12, 0.1);
+  box-shadow: 0 6px 24px rgba(11, 11, 12, 0.04);
+  overflow: hidden;
+  transition: border-color 0.28s ease, box-shadow 0.28s ease;
   box-sizing: border-box;
 }
 
 .showcaseCard:hover {
-  transform: translateY(-4px);
-  border-color: rgba(223, 37, 49, 0.28);
-  box-shadow: 0 20px 48px rgba(11, 11, 12, 0.08);
+  border-color: rgba(11, 11, 12, 0.22);
+  box-shadow: 0 14px 36px rgba(11, 11, 12, 0.07);
 }
 
 /* ── Matter Column (Left) ── */
 .matterCol {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: clamp(26px, 3.2vw, 44px);
+  box-sizing: border-box;
 }
 
-.cardEyebrow {
+.matterTop {
+  display: flex;
+  flex-direction: column;
+}
+
+.cardMetaRow {
   display: flex;
   align-items: center;
-  margin-bottom: 12px;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid rgba(11, 11, 12, 0.08);
 }
 
-.cardEyebrowText {
-  font-family: var(--font-mono, monospace);
+.cardIndex {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.14em;
   color: var(--color-crimson, #DF2531);
+  flex-shrink: 0;
+}
+
+.metaRule {
+  width: 1px;
+  height: 12px;
+  background-color: rgba(11, 11, 12, 0.18);
+  flex-shrink: 0;
+}
+
+.cardClient {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #7E7F85);
 }
 
 .cardTitle {
-  margin: 0 0 16px 0;
-  font-family: var(--font-sans, 'Exo', sans-serif);
-  font-size: clamp(22px, 2.2vw, 32px);
+  margin: 0 0 14px 0;
+  font-family: var(--font-display, 'Exo', sans-serif);
+  font-size: clamp(22px, 2.1vw, 30px);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
   color: var(--color-black, #0B0B0C);
 }
 
 .cardMatter {
-  margin: 0 0 24px 0;
-  font-family: 'Figtree', sans-serif;
-  font-size: clamp(14.5px, 1.05vw, 16.5px);
-  line-height: 1.72;
+  margin: 0;
+  font-family: 'Figtree', var(--font-sans, sans-serif);
+  font-size: clamp(14.5px, 1vw, 15.5px);
+  line-height: 1.68;
   color: var(--color-text-secondary, #424348);
 }
 
@@ -174,114 +210,155 @@
   align-items: center;
 }
 
-/* ── Solid Red Visit Button ── */
-.visitRedBtn {
+/* Flat Architectural Button */
+.visitBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background-color: var(--color-crimson, #DF2531);
+  height: 44px;
+  padding: 0 22px;
+  background-color: var(--color-black, #0B0B0C);
   color: #FFFFFF !important;
-  font-family: var(--font-mono, monospace);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  padding: 12px 28px;
-  border-radius: 999px;
-  border: 1px solid var(--color-crimson, #DF2531);
-  box-shadow: 0 4px 14px rgba(223, 37, 49, 0.28);
+  border-radius: 6px;
+  border: 1px solid var(--color-black, #0B0B0C);
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  width: fit-content;
+  transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
 }
 
-.visitRedBtn:hover {
-  background-color: #B51B25;
-  border-color: #B51B25;
-  box-shadow: 0 6px 20px rgba(223, 37, 49, 0.45);
-  transform: translateY(-2px);
+.visitBtn:hover {
+  background-color: var(--color-crimson, #DF2531);
+  border-color: var(--color-crimson, #DF2531);
   color: #FFFFFF !important;
 }
 
-.visitRedBtnArrow {
-  font-size: 14px;
-  transition: transform 0.25s ease;
+.visitBtn:active {
+  transform: scale(0.98);
 }
 
-.visitRedBtn:hover .visitRedBtnArrow {
-  transform: translate(2px, -2px);
+/* ── Curated Studio Viewport Frame (Right) ── */
+.imageStage {
+  background-color: #EFECE6;
+  border-left: 1px solid rgba(11, 11, 12, 0.08);
+  padding: clamp(18px, 2.4vw, 30px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
 }
 
-/* ── Image Column (Right): One Single Image ── */
-.imageCol {
-  position: relative;
+.browserFrame {
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: #0E0F12;
+  border: 1px solid rgba(11, 11, 12, 0.14);
+  box-shadow: 0 12px 32px rgba(11, 11, 12, 0.12);
+}
+
+.browserBar {
+  height: 28px;
+  padding: 0 12px;
+  background-color: #16171B;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.browserDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.browserDots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.22);
+  display: block;
+}
+
+.browserDots i:first-child {
+  background-color: rgba(223, 37, 49, 0.8);
+}
+
+.browserHost {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.browserViewport {
   width: 100%;
   aspect-ratio: 16 / 10;
-  border-radius: 14px;
   overflow: hidden;
-  background-color: #0E0F14;
-  border: 1px solid rgba(11, 11, 12, 0.1);
-  box-shadow: 0 12px 32px rgba(11, 11, 12, 0.08);
-}
-
-.imageLinkWrapper {
-  display: block;
-  width: 100%;
-  height: 100%;
-  text-decoration: none;
-  overflow: hidden;
+  background-color: #0B0B0C;
 }
 
 .cardImage {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top;
+  object-position: center top;
   display: block;
-  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1),
-              filter 0.4s ease;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .showcaseCard:hover .cardImage {
-  transform: scale(1.035);
+  transform: scale(1.025);
 }
 
 /* ── Responsive Adaptations ── */
-@media (max-width: 960px) {
-  .section {
-    padding: 60px 0 48px 0;
-  }
-
+@media (max-width: 1024px) {
   .container {
-    padding: 0 20px;
+    padding: 0 var(--gutter-tablet, 32px);
   }
 
   .showcaseCard {
     grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 24px;
   }
 
-  .imageCol {
-    order: -1; /* Place image on top on smaller screens for instant visual impact */
-    aspect-ratio: 16 / 9;
+  .imageStage {
+    order: -1;
+    border-left: none;
+    border-bottom: 1px solid rgba(11, 11, 12, 0.08);
   }
 }
 
-@media (max-width: 640px) {
-  .cardTitle {
-    font-size: 20px;
+@media (max-width: 768px) {
+  .section {
+    padding: 56px 0;
   }
 
-  .cardMatter {
-    font-size: 14px;
-    line-height: 1.65;
+  .container {
+    padding: 0 var(--gutter-mobile, 20px);
   }
 
-  .visitRedBtn {
-    padding: 10px 22px;
-    font-size: 11.5px;
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .matterCol {
+    padding: 22px 20px;
+    gap: 20px;
+  }
+
+  .imageStage {
+    padding: 16px;
   }
 }

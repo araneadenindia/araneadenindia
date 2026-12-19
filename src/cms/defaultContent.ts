@@ -17,7 +17,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
     hero: {
       headline1: 'WE WEAVE YOUR',
       headline2: 'DIGITAL EXCELLENCE.',
-      narrative: 'Crafted to help your brand move, stand out, and grow online.',
+      narrative: 'Crafted to help your business move, stand out, and grow online.',
       ctaLabel: 'EXPLORE ↓',
       ctaUrl: '#passion',
       media: {
@@ -56,7 +56,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
           buttonLink: 'https://forms.gle/JSXfFGGESx6U2Mhr8',
           media: {
             type: 'image',
-            url: '/portfolio-thumbs/sriyasjaan.jpg',
+            url: '/announcements/ad-sample-announcement-1.svg',
             alt: 'Sriyasjaan Creative Collaboration',
           },
         },
@@ -68,7 +68,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
           buttonLink: 'https://forms.gle/JSXfFGGESx6U2Mhr8',
           media: {
             type: 'image',
-            url: '/portfolio-thumbs/thor.jpg',
+            url: '/announcements/ad-sample-announcement-2.svg',
             alt: 'Aranea Code Nexus Hackathon',
           },
         },
@@ -80,7 +80,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
           buttonLink: 'https://forms.gle/JSXfFGGESx6U2Mhr8',
           media: {
             type: 'image',
-            url: '/portfolio-thumbs/cornercraft.jpg',
+            url: '/announcements/ad-sample-announcement-3.svg',
             alt: 'Systems Architecture & AI Masterclass',
           },
         },
@@ -92,7 +92,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
           buttonLink: 'https://forms.gle/JSXfFGGESx6U2Mhr8',
           media: {
             type: 'image',
-            url: '/portfolio-thumbs/creators.jpg',
+            url: '/announcements/ad-sample-announcement-4.svg',
             alt: 'AD Imperial Visuals Creative Suite',
           },
         },
@@ -104,7 +104,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
           buttonLink: 'https://forms.gle/JSXfFGGESx6U2Mhr8',
           media: {
             type: 'image',
-            url: '/portfolio-thumbs/viraj.jpg',
+            url: '/announcements/ad-sample-announcement-5.svg',
             alt: 'Hardware & Embedded Solutions Lab',
           },
         },
@@ -116,7 +116,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
           buttonLink: 'https://forms.gle/JSXfFGGESx6U2Mhr8',
           media: {
             type: 'image',
-            url: '/portfolio-thumbs/meghana.jpg',
+            url: '/announcements/ad-sample-announcement-6.svg',
             alt: 'Brand Identity Sprint — Q4',
           },
         },
@@ -128,7 +128,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
           buttonLink: 'https://forms.gle/JSXfFGGESx6U2Mhr8',
           media: {
             type: 'image',
-            url: '/portfolio-thumbs/makaan.jpg',
+            url: '/announcements/ad-sample-announcement-7.svg',
             alt: 'Premium Web Platform Intake',
           },
         },
@@ -140,7 +140,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
           buttonLink: 'https://forms.gle/JSXfFGGESx6U2Mhr8',
           media: {
             type: 'image',
-            url: '/portfolio-thumbs/nri360.jpg',
+            url: '/announcements/ad-sample-announcement-8.svg',
             alt: 'Growth Strategy Summit',
           },
         },
@@ -152,7 +152,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
           buttonLink: 'https://forms.gle/JSXfFGGESx6U2Mhr8',
           media: {
             type: 'image',
-            url: '/portfolio-thumbs/pooja.jpg',
+            url: '/announcements/ad-sample-announcement-9.svg',
             alt: 'Mobile App Development Bootcamp',
           },
         },
@@ -164,7 +164,7 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
           buttonLink: 'https://forms.gle/JSXfFGGESx6U2Mhr8',
           media: {
             type: 'image',
-            url: '/portfolio-thumbs/pandp.jpg',
+            url: '/announcements/ad-sample-announcement-10.svg',
             alt: 'Open UI/UX Design Critique',
           },
         },
@@ -284,17 +284,17 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
       'FULL-STACK CREATIVE TECHNOLOGY',
     ],
     experiences: {
-      eyebrow: 'CASE STUDIES // 2026',
-      title: 'AD EXPERIENCES SHOWCASE',
-      subtitle: 'Editorial deep-dives into recent flagships, high-traffic systems, and cinematic digital productions.',
+      eyebrow: 'SELECTED WORK',
+      title: 'AD EXPERIENCES',
+      subtitle: 'Flagship web platforms, digital systems, and brand experiences crafted for ambitious businesses.',
       items: [
         {
           id: 'exp-pooja',
           client: 'Pooja Productions',
-          tag: 'FILM & ENTERTAINMENT PLATFORM',
-          title: 'Pooja Productions — Editorial Film Platform & Streaming Archive',
+          tag: 'FILM & ENTERTAINMENT',
+          title: 'Pooja Productions',
           matter:
-            'Architected an ultra-responsive, editorial-grade web platform and streaming preview portal for award-winning film production house Pooja Productions. The platform was engineered with custom video player pipelines, adaptive bitrate previews, and a monolithic archival architecture that balances cinematic immersion with sub-second page loads. Every interaction, from typography scaling to poster depth shaders, was designed to honor the artistry of high-caliber Indian cinema.',
+            'Responsive film production flagship and streaming preview archive engineered for fast media playback, crisp typography, and effortless catalog browsing.',
           imageSrc: '/portfolio-thumbs/pooja.jpg',
           linkUrl: 'https://poojaproductions.com',
           isExternal: true,
@@ -302,10 +302,10 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
         {
           id: 'exp-ceo-expos',
           client: 'CEO Expos',
-          tag: 'EXECUTIVE CONFERENCES & SUMMITS',
-          title: 'CEO Expos — National Exhibition Digital Infrastructure & Summit Media',
+          tag: 'EXHIBITIONS & SUMMITS',
+          title: 'CEO Expos',
           matter:
-            'Engineered the full-stack digital operational engine and attendee acquisition funnel for India’s premier franchise and business expositions. The system powers real-time exhibitor booth bookings, multi-tier visitor registration, dynamic pass generation, and multi-camera live telecast integrations across major convention centers in Andhra Pradesh. Delivered a scalable, edge-cached web architecture paired with on-ground technical production.',
+            'End-to-end digital infrastructure powering exhibitor booth bookings, visitor registration, dynamic pass generation, and live summit coverage across Andhra Pradesh.',
           imageSrc: '/portfolio-thumbs/creators.jpg',
           linkUrl: 'https://creatorseventsorganization.vercel.app/',
           isExternal: true,
@@ -313,23 +313,23 @@ export const INITIAL_DEFAULT_CONTENT: CmsContentTree = {
         {
           id: 'exp-meghana',
           client: 'Meghana Builders',
-          tag: 'CIVIL INFRASTRUCTURE & REAL ESTATE',
-          title: 'Meghana Builders — Architectural Landmark Platform & Property Showcase',
+          tag: 'REAL ESTATE & INFRASTRUCTURE',
+          title: 'Meghana Builders',
           matter:
-            'Designed and developed a monumental landmark property platform for one of Hyderabad’s premier civil engineering and infrastructure firms. Crafted bespoke 3D spatial layout showcases, dynamic property spec sheets, interactive floor plan telemetry, and an encrypted client inquiry pipeline. Built with Next.js and optimized for effortless navigation across commercial and residential developments.',
+            'Property showcase and client inquiry platform built with Next.js, featuring interactive floor plan views, project specifications, and fast mobile navigation.',
           imageSrc: '/portfolio-thumbs/meghana.jpg',
           linkUrl: 'https://meghanabuilders.com',
           isExternal: true,
         },
         {
           id: 'exp-jk-restaurant',
-          client: 'JK Restaurant',
-          tag: 'CULINARY BRANDING & SOCIAL GROWTH',
-          title: 'JK Restaurant — Sensory Gastronomy Branding & Digital Ordering Ecosystem',
+          client: 'Thor Indian Cuisine',
+          tag: 'HOSPITALITY & DINING',
+          title: 'Thor Indian Cuisine',
           matter:
-            'Developed a synchronized digital ordering platform and culinary brand narrative for Rajahmundry’s premier dining landmark. The solution incorporates high-definition visual menu engineering, localized table reservation pipelines, instant kitchen telemetry, and geo-targeted social acquisition funnels that drove substantial footfall growth across East Godavari.',
-          imageSrc: '/portfolio-thumbs/cornercraft.jpg',
-          linkUrl: 'https://instagram.com/jkrestaurant',
+            'Synchronized digital dining presence with visual menu architecture, table reservation flows, and geo-targeted campaigns designed to drive restaurant footfall.',
+          imageSrc: '/portfolio-thumbs/thor.jpg',
+          linkUrl: 'https://thor-indian-cuisinse.firebaseapp.com',
           isExternal: true,
         },
       ],

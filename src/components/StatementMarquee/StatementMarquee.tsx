@@ -52,72 +52,44 @@ export const StatementMarquee: React.FC = () => {
       }
     );
 
-    // ── Scroll-velocity speed boost: ScrollTrigger native velocity tracking ──
+    // ── Scroll-velocity speed boost: strictly scoped to section visibility (zero global spam) ──
+    let resetTimer: number | null = null;
     const velocityTrigger = ScrollTrigger.create({
+      trigger: section,
+      start: 'top bottom',
+      end: 'bottom top',
       onUpdate: (self) => {
         if (!tweenRef.current) return;
-        const vel = Math.abs(self.getVelocity() / 300);
-        const targetScale = 1 + Math.min(vel, 3);
-        gsap.to(tweenRef.current, {
-          timeScale: targetScale,
-          duration: 0.25,
-          ease: 'power2.out',
-          overwrite: 'auto',
-          onComplete: () => {
-            if (tweenRef.current) {
-              gsap.to(tweenRef.current, {
-                timeScale: 1,
-                duration: 1.2,
-                ease: 'power2.out',
-                overwrite: 'auto',
-              });
-            }
-          },
-        });
+        const vel = Math.abs(self.getVelocity() / 450);
+        const targetScale = 1 + Math.min(vel, 2.2);
+        tweenRef.current.timeScale(targetScale);
+        if (resetTimer !== null) window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(() => {
+          if (tweenRef.current) {
+            gsap.to(tweenRef.current, {
+              timeScale: 1,
+              duration: 0.8,
+              ease: 'power2.out',
+              overwrite: 'auto',
+            });
+          }
+        }, 120);
       },
     });
 
-    // ── Offscreen Pause & Glow-intensity pulse on scroll enter ──
-    const glowEls = section.querySelectorAll<HTMLElement>(`.${styles.glowingText}`);
+    // ── Offscreen Pause (CPU/GPU-friendly, no textShadow repaint tweening) ──
     const pulseTrigger = ScrollTrigger.create({
       trigger: section,
-      start: 'top 75%',
-      end: 'bottom 25%',
-      onEnter: () => {
-        tweenRef.current?.resume();
-        gsap.to(glowEls, {
-          textShadow: '0 0 24px rgba(223,37,49,1), 0 0 60px rgba(223,37,49,0.4)',
-          duration: 0.6,
-          ease: 'power2.out',
-        });
-      },
-      onLeave: () => {
-        tweenRef.current?.pause();
-        gsap.to(glowEls, {
-          textShadow: '0 0 8px rgba(223,37,49,0.5)',
-          duration: 0.8,
-          ease: 'power2.inOut',
-        });
-      },
-      onEnterBack: () => {
-        tweenRef.current?.resume();
-        gsap.to(glowEls, {
-          textShadow: '0 0 24px rgba(223,37,49,1), 0 0 60px rgba(223,37,49,0.4)',
-          duration: 0.6,
-          ease: 'power2.out',
-        });
-      },
-      onLeaveBack: () => {
-        tweenRef.current?.pause();
-        gsap.to(glowEls, {
-          textShadow: '0 0 8px rgba(223,37,49,0.5)',
-          duration: 0.8,
-          ease: 'power2.inOut',
-        });
-      },
+      start: 'top bottom',
+      end: 'bottom top',
+      onEnter: () => tweenRef.current?.resume(),
+      onLeave: () => tweenRef.current?.pause(),
+      onEnterBack: () => tweenRef.current?.resume(),
+      onLeaveBack: () => tweenRef.current?.pause(),
     });
 
     return () => {
+      if (resetTimer !== null) window.clearTimeout(resetTimer);
       tweenRef.current?.kill();
       velocityTrigger.kill();
       pulseTrigger.kill();

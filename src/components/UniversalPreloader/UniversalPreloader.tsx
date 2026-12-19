@@ -88,12 +88,14 @@ export const UniversalPreloader: React.FC<UniversalPreloaderProps> = ({
     const webGroup = new THREE.Group();
     scene.add(webGroup);
 
-    const spokeCount = 24;
-    const ringCount = 14;
+    const spokeCount = 14;
+    const ringCount = 10;
     const maxWebRadius = 11.5;
-    const innerRadius = 0.85;
 
-    // A. Radial Spokes
+    // We will collect dot positions to render intersection nodes
+    const dotPositions: number[] = [];
+
+    // A. Radial Spokes (converging cleanly to the center hub without crowding)
     const spokePositions: number[] = [];
     for (let i = 0; i < spokeCount; i++) {
       const angle = (i / spokeCount) * Math.PI * 2;
@@ -101,7 +103,7 @@ export const UniversalPreloader: React.FC<UniversalPreloaderProps> = ({
       const sin = Math.sin(angle);
       const zOuter = -0.6 + Math.sin(i * 1.8) * 0.22;
 
-      spokePositions.push(cos * innerRadius, sin * innerRadius, 0.0);
+      spokePositions.push(0, 0, 0);
       spokePositions.push(cos * maxWebRadius, sin * maxWebRadius, zOuter);
     }
 
@@ -110,21 +112,21 @@ export const UniversalPreloader: React.FC<UniversalPreloaderProps> = ({
     const spokeMat = new THREE.LineBasicMaterial({
       color: 0xdf2531,
       transparent: true,
-      opacity: 0.38,
+      opacity: 0.3,
     });
     const spokeLines = new THREE.LineSegments(spokeGeo, spokeMat);
     webGroup.add(spokeLines);
 
-    // B. Concentric Spiral Polygon Strands
+    // B. Concentric Spiral Polygon Strands (open, airy spacing from hub outward)
     const spiralPositions: number[] = [];
     for (let r = 1; r <= ringCount; r++) {
       const ratio = r / ringCount;
-      const baseR = innerRadius + Math.pow(ratio, 1.15) * (maxWebRadius - innerRadius);
+      const baseR = Math.pow(ratio, 1.15) * maxWebRadius;
 
       for (let i = 0; i < spokeCount; i++) {
         const a1 = (i / spokeCount) * Math.PI * 2;
         const a2 = ((i + 1) / spokeCount) * Math.PI * 2;
-        const zDepth = -0.05 - Math.pow(ratio, 1.4) * 0.48;
+        const zDepth = -0.02 - Math.pow(ratio, 1.4) * 0.48;
 
         const x1 = Math.cos(a1) * baseR;
         const y1 = Math.sin(a1) * baseR;
@@ -133,7 +135,7 @@ export const UniversalPreloader: React.FC<UniversalPreloaderProps> = ({
 
         // Natural catenary sag between spokes
         const midA = (a1 + a2) / 2;
-        const sagR = baseR * 0.945;
+        const sagR = baseR * 0.94;
         const xMid = Math.cos(midA) * sagR;
         const yMid = Math.sin(midA) * sagR;
 
@@ -141,6 +143,9 @@ export const UniversalPreloader: React.FC<UniversalPreloaderProps> = ({
         spiralPositions.push(xMid, yMid, zDepth + 0.02);
         spiralPositions.push(xMid, yMid, zDepth + 0.02);
         spiralPositions.push(x2, y2, zDepth);
+        
+        // Add a dot at the intersection
+        dotPositions.push(x1, y1, zDepth);
       }
     }
 
@@ -149,34 +154,37 @@ export const UniversalPreloader: React.FC<UniversalPreloaderProps> = ({
     const spiralMat = new THREE.LineBasicMaterial({
       color: 0xdf2531,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.24,
     });
     const spiralLines = new THREE.LineSegments(spiralGeo, spiralMat);
     webGroup.add(spiralLines);
 
-    // C. Glowing Intersection Nodes
-    const nodePositions: number[] = [];
-    for (let r = 1; r <= ringCount; r++) {
-      const ratio = r / ringCount;
-      const baseR = innerRadius + Math.pow(ratio, 1.15) * (maxWebRadius - innerRadius);
-      const zDepth = -0.05 - Math.pow(ratio, 1.4) * 0.48;
-
-      for (let i = 0; i < spokeCount; i++) {
-        const angle = (i / spokeCount) * Math.PI * 2;
-        nodePositions.push(Math.cos(angle) * baseR, Math.sin(angle) * baseR, zDepth);
-      }
-    }
-
-    const nodeGeo = new THREE.BufferGeometry();
-    nodeGeo.setAttribute('position', new THREE.Float32BufferAttribute(nodePositions, 3));
-    const nodeMat = new THREE.PointsMaterial({
-      color: 0xff4d58,
-      size: 0.05,
+    // C. Dew Drop Nodes at intersections
+    const dotGeo = new THREE.BufferGeometry();
+    dotGeo.setAttribute('position', new THREE.Float32BufferAttribute(dotPositions, 3));
+    
+    // Create a circular sprite for the dots to make them look clean
+    const canvasDot = document.createElement('canvas');
+    canvasDot.width = 16;
+    canvasDot.height = 16;
+    const ctxDot = canvasDot.getContext('2d')!;
+    ctxDot.beginPath();
+    ctxDot.arc(8, 8, 7, 0, Math.PI * 2);
+    ctxDot.fillStyle = '#df2531';
+    ctxDot.fill();
+    const dotTexture = new THREE.CanvasTexture(canvasDot);
+    
+    const dotMat = new THREE.PointsMaterial({
+      color: 0xdf2531,
+      size: 0.12, // "little" dots
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.8,
+      map: dotTexture,
+      alphaTest: 0.1,
+      depthWrite: false
     });
-    const webNodes = new THREE.Points(nodeGeo, nodeMat);
-    webGroup.add(webNodes);
+    const dots = new THREE.Points(dotGeo, dotMat);
+    webGroup.add(dots);
 
     // ── 2. RENDER LOOP (Runs continuously until overlay completely exits) ──
     const animate = () => {
@@ -213,8 +221,6 @@ export const UniversalPreloader: React.FC<UniversalPreloaderProps> = ({
         // Ensure starting states match CSS to eliminate initial jumps or flashes
         if (brandStage) {
           gsap.set(brandStage, {
-            xPercent: -50,
-            yPercent: -50,
             scale: 0.45,
             opacity: 0,
           });
@@ -317,8 +323,6 @@ export const UniversalPreloader: React.FC<UniversalPreloaderProps> = ({
         // ── WARP TO TOP / ELEVATION MODE (~1.85s) ──
         if (brandStage) {
           gsap.set(brandStage, {
-            xPercent: -50,
-            yPercent: -50,
             scale: 0.75,
             y: 20,
             opacity: 0,
@@ -378,8 +382,6 @@ export const UniversalPreloader: React.FC<UniversalPreloaderProps> = ({
         // Only slightly faster than initial (~2.15s vs 2.75s) so it feels majestic, dignified, and never rushed
         if (brandStage) {
           gsap.set(brandStage, {
-            xPercent: -50,
-            yPercent: -50,
             scale: 0.65,
             opacity: 0,
           });
@@ -505,8 +507,9 @@ export const UniversalPreloader: React.FC<UniversalPreloaderProps> = ({
       spokeMat.dispose();
       spiralGeo.dispose();
       spiralMat.dispose();
-      nodeGeo.dispose();
-      nodeMat.dispose();
+      dotGeo.dispose();
+      dotMat.dispose();
+      dotTexture.dispose();
       renderer.dispose();
     };
   }, [isActive, mode]);

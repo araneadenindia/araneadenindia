@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLocation } from 'react-router-dom';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 interface SmoothScrollContextType {
   lenis: Lenis | null;
@@ -45,14 +46,14 @@ export const SmoothScrollProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
-    // Instantiate Lenis with responsive, low-latency physics
+    // Instantiate Lenis with crisp, low-latency buttery physics
     const lenis = new Lenis({
-      duration: 0.9,
+      duration: 0.72,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 0.95,
+      wheelMultiplier: 1.0,
       touchMultiplier: 1.0,
       infinite: false,
     });

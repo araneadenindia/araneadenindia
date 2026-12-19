@@ -19,11 +19,29 @@ import { ContactPage } from './pages/ContactPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { AdminApp } from './admin/AdminApp';
+import { ConnectApp } from './connect/ConnectApp';
+import { AdConnectPage } from './pages/AdConnectPage';
 import { CmsProvider } from './cms/CmsContext';
 
 import './styles/globals.css';
 
+const isAdConnectDownloadPath = (pathname: string): boolean => {
+  try {
+    const normalized = decodeURIComponent(pathname).toLowerCase().replace(/\/+$/, '');
+    return (
+      normalized === '/ad connect' ||
+      normalized === '/ad-connect' ||
+      normalized === '/adconnect'
+    );
+  } catch {
+    return false;
+  }
+};
+
 const getPageTitle = (pathname: string): string => {
+  if (isAdConnectDownloadPath(pathname)) {
+    return 'ARANEA DEN CONNECT — Download Android App';
+  }
   const path = pathname.toLowerCase().replace(/\/$/, '') || '/';
 
   if (path === '/') {
@@ -76,6 +94,9 @@ const getPageTitle = (pathname: string): string => {
   if (path.startsWith('/admin')) {
     return 'ADMIN PORTAL — ARANEA DEN';
   }
+  if (path.startsWith('/connect')) {
+    return 'ARANEA CONNECT — Team & Operations';
+  }
 
   return 'ARANEA DEN — We Weave Your Digital Excellence';
 };
@@ -91,6 +112,11 @@ const AppContent: React.FC = () => {
 
   const isLaunchPage = location.pathname === '/launch';
   const isAdminPage = location.pathname.startsWith('/admin');
+  const isAdConnectDownloadPage = isAdConnectDownloadPath(location.pathname);
+  const isNativeApp =
+    typeof window !== 'undefined' &&
+    Boolean((window as any).Capacitor?.isNativePlatform?.());
+  const isConnectPage = location.pathname.startsWith('/connect') || isNativeApp;
   const isFromCurtainLaunch =
     (location.state as any)?.fromCurtainLaunch ||
     sessionStorage.getItem('aranea_curtain_launch') === 'true';
@@ -111,17 +137,17 @@ const AppContent: React.FC = () => {
     }
   }, [isFromCurtainLaunch, location.pathname, finishPreloader]);
 
-  // Halt smooth scroll when preloader is actively screening or on admin routes; resume & recalibrate upon dismissal
+  // Halt smooth scroll when preloader is actively screening or on standalone/admin/connect routes; resume & recalibrate upon dismissal
   useEffect(() => {
     if (!lenis) return;
-    if (isAdminPage || (isActive && !isFromCurtainLaunch)) {
+    if (isAdminPage || isConnectPage || isAdConnectDownloadPage || (isActive && !isFromCurtainLaunch)) {
       lenis.stop();
     } else {
       lenis.start();
       lenis.resize();
       ScrollTrigger.refresh();
     }
-  }, [isActive, isFromCurtainLaunch, lenis, isAdminPage]);
+  }, [isActive, isFromCurtainLaunch, lenis, isAdminPage, isConnectPage, isAdConnectDownloadPage]);
 
   // On route change: dynamically update browser document title, reset scroll to top, and clear orphaned pin-spacers
   useEffect(() => {
@@ -144,6 +170,21 @@ const AppContent: React.FC = () => {
     return (
       <Routes>
         <Route path="/admin/*" element={<AdminApp />} />
+      </Routes>
+    );
+  }
+
+  // Simple standalone APK download page at /AD Connect, /ad-connect, /adconnect
+  if (isAdConnectDownloadPage) {
+    return <AdConnectPage />;
+  }
+
+  // Dedicated Aranea Connect platform — rendered in isolation at /connect/* (and as root inside Android APK)
+  if (isConnectPage) {
+    return (
+      <Routes>
+        <Route path="/connect/*" element={<ConnectApp />} />
+        <Route path="*" element={<ConnectApp />} />
       </Routes>
     );
   }

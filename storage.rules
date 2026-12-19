@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isCEO() {
+      return isSignedIn() && (
+        request.auth.token.role == 'ceo' ||
+        request.auth.token.email == 'araneaden.india@gmail.com'
+      );
+    }
+
+    function isAllowedProofType() {
+      return request.resource.contentType.matches('image/.*')
+        || request.resource.contentType == 'application/pdf'
+        || request.resource.contentType == 'application/msword'
+        || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        || request.resource.contentType == 'application/vnd.ms-excel'
+        || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        || request.resource.contentType == 'application/vnd.ms-powerpoint'
+        || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        || request.resource.contentType == 'text/plain'
+        || request.resource.contentType == 'text/csv'
+        || request.resource.contentType == 'application/zip'
+        || request.resource.contentType == 'video/.*';
+    }
+
+    function isAllowedImage() {
+      return request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif)');
+    }
+
+    // Employee profile avatars
+    match /connect/avatars/{uid}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if (request.auth.uid == uid || isCEO())
+        && request.resource.size <= 5 * 1024 * 1024
+        && isAllowedImage();
+      allow delete: if request.auth.uid == uid || isCEO();
+    }
+
+    // Task reference attachments (CEO uploads — supports both task-scoped and wizard pre-upload paths)
+    match /connect/tasks/references/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isCEO()
+        && request.resource.size <= 25 * 1024 * 1024
+        && isAllowedProofType();
+      allow delete: if isCEO();
+    }
+
+    match /connect/tasks/{taskId}/references/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isCEO()
+        && request.resource.size <= 25 * 1024 * 1024
+        && isAllowedProofType();
+      allow delete: if isCEO();
+    }
+
+    // Event posters (CEO uploads, visible to authenticated org members)
+    match /connect/events/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isCEO()
+        && request.resource.size <= 10 * 1024 * 1024
+        && isAllowedImage();
+      allow delete: if isCEO();
+    }
+
+    // Chat attachments (authenticated participants)
+    match /connect/chat/{conversationId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.resource.size <= 25 * 1024 * 1024
+        && isAllowedProofType();
+      allow delete: if isCEO();
+    }
+
+    // Task submission proof attachments
+    match /connect/tasks/{taskId}/submissions/{uid}/{fileName} {
+      allow read: if isCEO() || request.auth.uid == uid;
+      allow write: if (request.auth.uid == uid || isCEO())
+        && request.resource.size <= 25 * 1024 * 1024
+        && isAllowedProofType();
+      allow delete: if isCEO();
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

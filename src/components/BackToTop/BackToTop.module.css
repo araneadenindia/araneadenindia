@@ -3,11 +3,20 @@
    Aranea Den Design System
    ============================================================ */
 
+.crawlCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 950;
+}
+
 .container {
   position: fixed;
   bottom: 28px;
   right: 28px;
-  z-index: 900;
+  z-index: 960;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -72,41 +81,17 @@
 .backToTop:hover {
   background-color: #121316;
   border-color: var(--color-crimson, #df2531);
-  transform: translateY(-4px) scale(1.05);
+  transform: scale(1.06);
   box-shadow: 0 14px 34px rgba(11, 11, 12, 0.45),
               0 0 24px rgba(223, 37, 49, 0.4);
 }
 
-/* Spider SVG inside button */
+/* Static Spider SVG inside button */
 .spiderSvg {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   display: block;
   color: var(--color-crimson, #df2531);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.backToTop:hover .spiderSvg {
-  transform: scale(1.1) translateY(-1px);
-}
-
-/* Leg animations on hover */
-.backToTop:hover .legPair1 {
-  animation: legTwitch1 0.4s ease-in-out infinite alternate;
-}
-
-.backToTop:hover .legPair2 {
-  animation: legTwitch2 0.35s ease-in-out infinite alternate;
-}
-
-@keyframes legTwitch1 {
-  0% { transform: translateY(0) rotate(0deg); }
-  100% { transform: translateY(-1.5px) rotate(-3deg); }
-}
-
-@keyframes legTwitch2 {
-  0% { transform: translateY(0) rotate(0deg); }
-  100% { transform: translateY(1.5px) rotate(3deg); }
 }
 
 /* ── Active Ascent Animation (Climbing up the thread to apex) ── */
@@ -120,29 +105,6 @@
 
 .backToTop.ascending .spiderSvg {
   color: #FFFFFF;
-}
-
-/* Rapid leg scuttle during upward climb */
-.backToTop.ascending .legPair1,
-.backToTop.ascending .legPair3 {
-  animation: scuttleSetA 0.12s linear infinite alternate;
-  transform-origin: 12px 12px;
-}
-
-.backToTop.ascending .legPair2,
-.backToTop.ascending .legPair4 {
-  animation: scuttleSetB 0.12s linear infinite alternate;
-  transform-origin: 12px 12px;
-}
-
-@keyframes scuttleSetA {
-  0% { transform: rotate(-5deg) translateY(-2px); }
-  100% { transform: rotate(5deg) translateY(2px); }
-}
-
-@keyframes scuttleSetB {
-  0% { transform: rotate(5deg) translateY(2px); }
-  100% { transform: rotate(-5deg) translateY(-2px); }
 }
 
 @keyframes spiderAscendScreen {

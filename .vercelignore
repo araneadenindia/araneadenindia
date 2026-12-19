@@ -6,3 +6,16 @@ reels.csv
 insta_reels.json
 scrape_insta*.cjs
 process_reels.cjs
+aranea_connect_flutter/
+android/
+functions/
+Documents/
+docs/
+*.apk
+*.aab
+*.docx
+*.pdf
+*.mp4
+!public/*.mp4
+!public/**/*.mp4
+

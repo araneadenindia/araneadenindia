@@ -49,6 +49,13 @@ function sanitizeContent(content: CmsContentTree): CmsContentTree {
     if (!content.home) content.home = {} as any;
     if (!content.home.announcements) content.home.announcements = {} as any;
     content.home.announcements.items = JSON.parse(JSON.stringify(INITIAL_DEFAULT_CONTENT.home.announcements.items));
+  } else {
+    content.home.announcements.items.forEach((item: any, idx: number) => {
+      if (item.media?.url && item.media.url.startsWith('/portfolio-thumbs/')) {
+        const sampleNum = Math.max(1, Math.min(10, idx));
+        item.media.url = `/announcements/ad-sample-announcement-${sampleNum}.svg`;
+      }
+    });
   }
   if (content.home?.whatWeDo) {
     if (!content.home.whatWeDo.eyebrow || content.home.whatWeDo.eyebrow === 'DISCIPLINES // 04') {
@@ -70,13 +77,21 @@ function sanitizeContent(content: CmsContentTree): CmsContentTree {
     });
   }
 
-  // Sanitize experiences case study images
-  if (content.home?.experiences?.items) {
-    content.home.experiences.items.forEach((item: any) => {
-      if (item.imageSrc === '/portfolio-thumbs/jk-restaurant.jpg') {
-        item.imageSrc = '/portfolio-thumbs/cornercraft.jpg';
-      }
-    });
+  // Sanitize experiences case study eyebrow & images
+  if (content.home?.experiences) {
+    if (content.home.experiences.eyebrow === 'CASE STUDIES // 2026') {
+      content.home.experiences.eyebrow = 'SELECTED WORK';
+    }
+    if (content.home.experiences.title === 'AD EXPERIENCES SHOWCASE') {
+      content.home.experiences.title = 'AD EXPERIENCES';
+    }
+    if (content.home.experiences.items) {
+      content.home.experiences.items.forEach((item: any) => {
+        if (item.imageSrc === '/portfolio-thumbs/jk-restaurant.jpg' || item.imageSrc === '/portfolio-thumbs/cornercraft.jpg') {
+          item.imageSrc = '/portfolio-thumbs/thor.jpg';
+        }
+      });
+    }
   }
 
   // Sanitize team member images

@@ -25,10 +25,10 @@ export const SHOWCASE_DATA: ShowcaseExperience[] = [
   {
     id: 'exp-pooja',
     client: 'Pooja Productions',
-    tag: 'FILM & ENTERTAINMENT PLATFORM',
-    title: 'Pooja Productions — Editorial Film Platform & Streaming Archive',
+    tag: 'FILM & ENTERTAINMENT',
+    title: 'Pooja Productions',
     matter:
-      'Architected an ultra-responsive, editorial-grade web platform and streaming preview portal for award-winning film production house Pooja Productions. The platform was engineered with custom video player pipelines, adaptive bitrate previews, and a monolithic archival architecture that balances cinematic immersion with sub-second page loads. Every interaction, from typography scaling to poster depth shaders, was designed to honor the artistry of high-caliber Indian cinema.',
+      'Responsive film production flagship and streaming preview archive engineered for fast media playback, crisp typography, and effortless catalog browsing.',
     imageSrc: '/portfolio-thumbs/pooja.jpg',
     linkUrl: 'https://poojaproductions.com',
     isExternal: true,
@@ -36,10 +36,10 @@ export const SHOWCASE_DATA: ShowcaseExperience[] = [
   {
     id: 'exp-ceo-expos',
     client: 'CEO Expos',
-    tag: 'EXECUTIVE CONFERENCES & SUMMITS',
-    title: 'CEO Expos — National Exhibition Digital Infrastructure & Summit Media',
+    tag: 'EXHIBITIONS & SUMMITS',
+    title: 'CEO Expos',
     matter:
-      'Engineered the full-stack digital operational engine and attendee acquisition funnel for India’s premier franchise and business expositions. The system powers real-time exhibitor booth bookings, multi-tier visitor registration, dynamic pass generation, and multi-camera live telecast integrations across major convention centers in Andhra Pradesh. Delivered a scalable, edge-cached web architecture paired with on-ground technical production.',
+      'End-to-end digital infrastructure powering exhibitor booth bookings, visitor registration, dynamic pass generation, and live summit coverage across Andhra Pradesh.',
     imageSrc: '/portfolio-thumbs/creators.jpg',
     linkUrl: 'https://creatorseventsorganization.vercel.app/',
     isExternal: true,
@@ -47,70 +47,37 @@ export const SHOWCASE_DATA: ShowcaseExperience[] = [
   {
     id: 'exp-meghana',
     client: 'Meghana Builders',
-    tag: 'CIVIL INFRASTRUCTURE & REAL ESTATE',
-    title: 'Meghana Builders — Architectural Landmark Platform & Property Showcase',
+    tag: 'REAL ESTATE & INFRASTRUCTURE',
+    title: 'Meghana Builders',
     matter:
-      'Designed and developed a monumental landmark property platform for one of Hyderabad’s premier civil engineering and infrastructure firms. Crafted bespoke 3D spatial layout showcases, dynamic property spec sheets, interactive floor plan telemetry, and an encrypted client inquiry pipeline. Built with Next.js and optimized for effortless navigation across commercial and residential developments.',
+      'Property showcase and client inquiry platform built with Next.js, featuring interactive floor plan views, project specifications, and fast mobile navigation.',
     imageSrc: '/portfolio-thumbs/meghana.jpg',
     linkUrl: 'https://meghanabuilders.com',
     isExternal: true,
   },
   {
     id: 'exp-jk-restaurant',
-    client: 'JK Restaurant',
-    tag: 'CULINARY BRANDING & SOCIAL GROWTH',
-    title: 'JK Restaurant — Sensory Gastronomy Branding & Digital Ordering Ecosystem',
+    client: 'Thor Indian Cuisine',
+    tag: 'HOSPITALITY & DINING',
+    title: 'Thor Indian Cuisine',
     matter:
-      'Developed a synchronized digital ordering platform and culinary brand narrative for Rajahmundry’s premier dining landmark. The solution incorporates high-definition visual menu engineering, localized table reservation pipelines, instant kitchen telemetry, and geo-targeted social acquisition funnels that drove substantial footfall growth across East Godavari.',
+      'Synchronized digital dining presence with visual menu architecture, table reservation flows, and geo-targeted campaigns designed to drive restaurant footfall.',
     imageSrc: '/portfolio-thumbs/thor.jpg',
-    linkUrl: '/services/digital-marketing',
-    isExternal: false,
-  },
-  {
-    id: 'exp-sriyasjaan',
-    client: 'Sriya & Janak',
-    tag: 'LUXURY PRIVATE FLAGSHIPS',
-    title: 'Sriya & Janak — Private Luxury Celebration Flagship & Digital Atelier',
-    matter:
-      'Engineered an intimate, bespoke digital celebration flagship featuring editorial typography, password-gated itinerary access, private RSVP management, and a high-resolution cloud photo gallery. The application provides guests with synchronized event itineraries, location navigation, and high-fidelity media delivery across 3-day wedding celebrations in Hyderabad.',
-    imageSrc: '/portfolio-thumbs/sriyasjaan.jpg',
-    linkUrl: 'https://sriyasjaan.com',
+    linkUrl: 'https://thor-indian-cuisinse.firebaseapp.com',
     isExternal: true,
   },
-  {
-    id: 'exp-finance-veeru',
-    client: 'Finance with Veeru',
-    tag: 'FINANCIAL ADVISORY & REEL FUNNELS',
-    title: 'Finance with Veeru — Authoritative Wealth Advisory & Educational Platform',
-    matter:
-      'Crafted an authoritative personal branding and digital learning ecosystem for South India’s premier financial advisor. Engineered conversion funnels, educational course catalogs, automated webinar lead pipelines, and personal advisory scheduling architectures designed to convert organic reach into long-term wealth management clients.',
-    imageSrc: '/portfolio-thumbs/viraj.jpg',
-    linkUrl: '/services/digital-marketing',
-    isExternal: false,
-  },
-  {
-    id: 'exp-youth-fest',
-    client: 'District Youth Festival 2026',
-    tag: 'HACKATHONS & YOUTH SUMMITS',
-    title: 'District Youth Festival 2026 — Youth Empowerment & Technical Hackathons',
-    matter:
-      'Engineered the official digital registration engine, competitive event matrix, automated badge issuing, and live stage management for 2,500+ student participants, innovators, and cultural performers. Integrated real-time team submissions, jury scoring protocols, and on-ground broadcast pipelines.',
-    imageSrc: '/announcements/district-youth-festival-2026.jpg',
-    linkUrl: '/announcements',
-    isExternal: false,
-  },
-  {
-    id: 'exp-broadcasting',
-    client: 'Imperial Broadcast Network',
-    tag: 'MULTI-CAMERA LIVE STREAMING & BROADCASTING',
-    title: 'Imperial Broadcast Network — 4K Multi-Camera Live Telecast Architecture',
-    matter:
-      'Designed and executed multi-camera 4K broadcast infrastructures, satellite uplink telemetry, and multi-channel live streaming pipelines for high-profile business summits, sports tournaments, and musical concerts across Telangana and Andhra Pradesh. Features real-time broadcast overlays, audio mastering, and sub-second stream latency.',
-    imageSrc: '/services/07-videography.jpg',
-    linkUrl: '/services/video-production',
-    isExternal: false,
-  },
 ];
+
+function formatHostLabel(url: string): string {
+  try {
+    if (url.startsWith('http')) {
+      return new URL(url).hostname.replace(/^www\./, '');
+    }
+    return `araneaden.com${url}`;
+  } catch {
+    return 'araneaden.com';
+  }
+}
 
 export const AdExperiencesSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -127,15 +94,15 @@ export const AdExperiencesSection: React.FC = () => {
       if (headerRef.current) {
         gsap.fromTo(
           headerRef.current,
-          { opacity: 0, y: 28 },
+          { opacity: 0, y: 24 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.85,
+            duration: 0.75,
             ease: 'cubic-bezier(0.16, 1, 0.3, 1)',
             scrollTrigger: {
               trigger: headerRef.current,
-              start: 'top 85%',
+              start: 'top 86%',
             },
           }
         );
@@ -145,15 +112,15 @@ export const AdExperiencesSection: React.FC = () => {
       cards.forEach((card) => {
         gsap.fromTo(
           card,
-          { opacity: 0, y: 32 },
+          { opacity: 0, y: 28 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.75,
+            duration: 0.7,
             ease: 'cubic-bezier(0.16, 1, 0.3, 1)',
             scrollTrigger: {
               trigger: card,
-              start: 'top 86%',
+              start: 'top 88%',
             },
           }
         );
@@ -165,14 +132,42 @@ export const AdExperiencesSection: React.FC = () => {
 
   const { activeContent } = useCms();
   const expData = activeContent?.home?.experiences;
-  const items = expData?.items?.length ? expData.items : SHOWCASE_DATA;
+  const rawItems = expData?.items?.length ? expData.items : SHOWCASE_DATA;
+  const items = rawItems.map((item, idx) => {
+    const fallback = SHOWCASE_DATA[idx];
+    const cleanImage =
+      item.id === 'exp-jk-restaurant' && item.imageSrc === '/portfolio-thumbs/cornercraft.jpg'
+        ? '/portfolio-thumbs/thor.jpg'
+        : item.imageSrc;
+    return {
+      ...item,
+      imageSrc: cleanImage || fallback?.imageSrc || '/portfolio-thumbs/pooja.jpg',
+    };
+  });
+
+  const cleanEyebrow =
+    !expData?.eyebrow || expData.eyebrow === 'CASE STUDIES // 2026'
+      ? 'SELECTED WORK'
+      : expData.eyebrow;
+
+  const cleanTitle =
+    !expData?.title || expData.title === 'AD EXPERIENCES SHOWCASE'
+      ? 'AD EXPERIENCES'
+      : expData.title;
+
+  const cleanSubtitle =
+    !expData?.subtitle ||
+    expData.subtitle.startsWith('Editorial deep-dives into recent flagships')
+      ? 'Flagship web platforms, digital systems, and brand experiences crafted for ambitious businesses.'
+      : expData.subtitle;
 
   const createDefaultExperience = () => ({
     id: `exp-${Date.now()}`,
     client: 'New Client',
-    tag: 'DIGITAL INNOVATION',
-    title: 'New Flagship — Architectural Platform & Digital Presence',
-    matter: 'Designed and engineered an elite digital solution connecting brand strategy, bespoke aesthetics, and high-concurrency architecture.',
+    tag: 'DIGITAL PLATFORM',
+    title: 'New Flagship Project',
+    matter:
+      'Designed and engineered a clean, high-performance digital platform connecting brand strategy with modern web architecture.',
     imageSrc: '/portfolio-thumbs/pooja.jpg',
     linkUrl: 'https://araneaden.com',
     isExternal: true,
@@ -185,131 +180,157 @@ export const AdExperiencesSection: React.FC = () => {
       className={styles.section}
       aria-labelledby="ad-experiences-heading"
     >
-      <div className={styles.ambientGlow} aria-hidden="true" />
-
       <div className={styles.container}>
-        {/* Section Header */}
+        {/* Clean Editorial Header */}
         <div ref={headerRef} className={styles.header}>
-          <div className={styles.eyebrow}>
-            <span className={styles.marker} aria-hidden="true" />
+          <div className={styles.headerLeft}>
+            <div className={styles.eyebrow}>
+              <span className={styles.marker} aria-hidden="true" />
+              <EditableField
+                fieldPath="home.experiences.eyebrow"
+                fieldLabel="Section Eyebrow"
+                value={cleanEyebrow}
+              >
+                <span className={styles.eyebrowText}>{cleanEyebrow}</span>
+              </EditableField>
+            </div>
+
             <EditableField
-              fieldPath="home.experiences.eyebrow"
-              fieldLabel="Section Eyebrow"
-              value={expData?.eyebrow || 'AD EXPERIENCES'}
+              fieldPath="home.experiences.title"
+              fieldLabel="Section Title"
+              value={cleanTitle}
             >
-              <span className={styles.eyebrowText}>{expData?.eyebrow || 'AD EXPERIENCES'}</span>
+              <h2 id="ad-experiences-heading" className={styles.heading}>
+                {cleanTitle}
+              </h2>
+            </EditableField>
+
+            <EditableField
+              fieldPath="home.experiences.subtitle"
+              fieldLabel="Section Subtitle"
+              value={cleanSubtitle}
+            >
+              <p className={styles.headerDescription}>{cleanSubtitle}</p>
             </EditableField>
           </div>
 
-          <EditableField
-            fieldPath="home.experiences.title"
-            fieldLabel="Section Title"
-            value={expData?.title || 'AD EXPERIENCES'}
-          >
-            <h2 id="ad-experiences-heading" className={styles.heading}>
-              {expData?.title || 'AD EXPERIENCES'}
-            </h2>
-          </EditableField>
-
-          <EditableField
-            fieldPath="home.experiences.subtitle"
-            fieldLabel="Section Subtitle"
-            value={expData?.subtitle || 'From the first idea to the final experience.'}
-          >
-            <p className={styles.supportingLine}>
-              {expData?.subtitle || 'From the first idea to the final experience.'}
-            </p>
-          </EditableField>
-
-          <p className={styles.headerDescription}>
-            A curated index of how Aranea Den conceptualizes, designs, develops, and delivers digital reality—spanning flagship web platforms, brand systems, and physical computing.
-          </p>
+          <Link to="/portfolio" className={styles.allWorkLink}>
+            <span>FULL PORTFOLIO</span>
+            <span aria-hidden="true">→</span>
+          </Link>
         </div>
 
-        {/* Full Cards Vertical Scroll List with CMS Repeatable Collection Manager */}
+        {/* Clean Split Architectural Case Study Cards */}
         <EditableCollection
           collectionPath="home.experiences.items"
           itemTypeLabel="Case Study"
           items={items}
           createDefaultItem={createDefaultExperience}
           containerClassName={styles.showcaseList}
-          renderItem={(item, index) => (
-            <article key={item.id} className={styles.showcaseCard}>
-              {/* Left Column: Title & Detailed Matter */}
-              <div className={styles.matterCol}>
-                <div className={styles.cardEyebrow}>
-                  <EditableField
-                    fieldPath={`home.experiences.items.${index}.tag`}
-                    fieldLabel="Category Tag"
-                    value={item.tag}
-                  >
-                    <span className={styles.cardEyebrowText}>
-                      {item.tag}
-                    </span>
-                  </EditableField>
+          renderItem={(item, index) => {
+            const hostLabel = formatHostLabel(item.linkUrl);
+            const cleanCardTitle = item.title.includes(' — ')
+              ? item.title.split(' — ')[0]
+              : item.title;
+
+            return (
+              <article key={item.id} className={styles.showcaseCard}>
+                {/* Left Column: Index + Title + Concise Matter + Flat CTA */}
+                <div className={styles.matterCol}>
+                  <div className={styles.matterTop}>
+                    <div className={styles.cardMetaRow}>
+                      <span className={styles.cardIndex}>
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <span className={styles.metaRule} aria-hidden="true" />
+                      <EditableField
+                        fieldPath={`home.experiences.items.${index}.client`}
+                        fieldLabel="Client Name"
+                        value={item.client || cleanCardTitle}
+                      >
+                        <span className={styles.cardClient}>{item.client || cleanCardTitle}</span>
+                      </EditableField>
+                    </div>
+
+                    <EditableField
+                      fieldPath={`home.experiences.items.${index}.title`}
+                      fieldLabel="Project Title"
+                      value={cleanCardTitle}
+                    >
+                      <h3 className={styles.cardTitle}>{cleanCardTitle}</h3>
+                    </EditableField>
+
+                    <EditableField
+                      fieldPath={`home.experiences.items.${index}.matter`}
+                      fieldLabel="Project Summary"
+                      value={item.matter}
+                      isTextarea={true}
+                      isBlock={true}
+                    >
+                      <p className={styles.cardMatter}>{item.matter}</p>
+                    </EditableField>
+                  </div>
+
+                  <div className={styles.cardActionRow}>
+                    {item.isExternal ? (
+                      <a
+                        href={item.linkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.visitBtn}
+                        aria-label={`Visit ${cleanCardTitle}`}
+                      >
+                        <span>VISIT SITE</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                          <line x1="7" y1="17" x2="17" y2="7" />
+                          <polyline points="7 7 17 7 17 17" />
+                        </svg>
+                      </a>
+                    ) : (
+                      <Link
+                        to={item.linkUrl}
+                        className={styles.visitBtn}
+                        aria-label={`Explore ${cleanCardTitle}`}
+                      >
+                        <span>EXPLORE</span>
+                        <span aria-hidden="true">→</span>
+                      </Link>
+                    )}
+                  </div>
                 </div>
 
-                <EditableField
-                  fieldPath={`home.experiences.items.${index}.title`}
-                  fieldLabel="Project Title"
-                  value={item.title}
-                >
-                  <h3 className={styles.cardTitle}>{item.title}</h3>
-                </EditableField>
+                {/* Right Column: Curated Studio Viewport Frame */}
+                <div className={styles.imageStage}>
+                  <div className={styles.browserFrame}>
+                    <div className={styles.browserBar} aria-hidden="true">
+                      <span className={styles.browserDots}>
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <span className={styles.browserHost}>{hostLabel}</span>
+                    </div>
 
-                <EditableField
-                  fieldPath={`home.experiences.items.${index}.matter`}
-                  fieldLabel="Project Matter / Summary"
-                  value={item.matter}
-                  isTextarea={true}
-                  isBlock={true}
-                >
-                  <p className={styles.cardMatter}>{item.matter}</p>
-                </EditableField>
-
-                <div className={styles.cardActionRow}>
-                  {item.isExternal ? (
-                    <a
-                      href={item.linkUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.visitRedBtn}
-                      aria-label={`Visit ${item.title}`}
-                    >
-                      <span>VISIT</span>
-                      <span className={styles.visitRedBtnArrow} aria-hidden="true">↗</span>
-                    </a>
-                  ) : (
-                    <Link
-                      to={item.linkUrl}
-                      className={styles.visitRedBtn}
-                      aria-label={`Visit ${item.title}`}
-                    >
-                      <span>VISIT</span>
-                      <span className={styles.visitRedBtnArrow} aria-hidden="true">→</span>
-                    </Link>
-                  )}
+                    <div className={styles.browserViewport}>
+                      <EditableMedia
+                        mediaPath={`home.experiences.items.${index}.imageSrc`}
+                        mediaLabel={`${cleanCardTitle} Visual`}
+                        media={{ type: 'image', url: item.imageSrc }}
+                        supportedTypes={['image']}
+                      >
+                        <img
+                          src={item.imageSrc}
+                          alt={cleanCardTitle}
+                          loading="lazy"
+                          className={styles.cardImage}
+                        />
+                      </EditableMedia>
+                    </div>
+                  </div>
                 </div>
-              </div>
-
-              {/* Right Column: One Single Image */}
-              <div className={styles.imageCol}>
-                <EditableMedia
-                  mediaPath={`home.experiences.items.${index}.imageSrc`}
-                  mediaLabel={`${item.title} Visual`}
-                  media={{ type: 'image', url: item.imageSrc }}
-                  supportedTypes={['image']}
-                >
-                  <img
-                    src={item.imageSrc}
-                    alt={item.title}
-                    loading="lazy"
-                    className={styles.cardImage}
-                  />
-                </EditableMedia>
-              </div>
-            </article>
-          )}
+              </article>
+            );
+          }}
         />
       </div>
     </section>

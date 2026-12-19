@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useCms } from '../../cms/CmsContext';
@@ -13,7 +13,7 @@ interface PhilosophyStage {
   summary: string;
 }
 
-const PHILOSOPHY_STAGES: PhilosophyStage[] = [
+const DEFAULT_STAGES: PhilosophyStage[] = [
   {
     number: '01',
     name: 'STRATEGY',
@@ -36,827 +36,526 @@ const PHILOSOPHY_STAGES: PhilosophyStage[] = [
   },
 ];
 
-/* ─────────────────────────────────────────
-   NAVBAR 3D WALKING SPIDER
-   - Delicate, side-view 3D spider matching AraneaDenNavbar
-   - Idle resting state by default; scuttles only while scrolling
-   - Emerges unborn from the left and grows as progress advances
-───────────────────────────────────────── */
-const NavbarSpiderWalking: React.FC<{ className?: string }> = ({ className }) => (
-  <svg
-    viewBox="0 0 36 24"
-    width="24"
-    height="16"
-    className={`${className || ''} ${styles.spiderWalkingSide}`}
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient id="spiderDarkMetalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#3A3C4A" />
-        <stop offset="50%" stopColor="#1C1D24" />
-        <stop offset="100%" stopColor="#0B0B0E" />
-      </linearGradient>
-      <linearGradient id="spiderCrimsonChassis" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#FF3B47" />
-        <stop offset="35%" stopColor="#DF2531" />
-        <stop offset="85%" stopColor="#6E0911" />
-        <stop offset="100%" stopColor="#250305" />
-      </linearGradient>
-      <filter id="spiderLaserGlow" x="-50%" y="-50%" width="200%" height="200%">
-        <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#FF3847" floodOpacity="0.9" />
-      </filter>
-    </defs>
+const StageIcon: React.FC<{ index: number }> = ({ index }) => {
+  switch (index) {
+    case 0:
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polygon points="12 3 3 8 12 13 21 8 12 3" />
+          <polyline points="3 12.5 12 17.5 21 12.5" />
+          <polyline points="3 17 12 22 21 17" />
+        </svg>
+      );
+    case 1:
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 19l7-7 3 3-7 7-3-3z" />
+          <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+          <path d="M2 2l7.586 7.586" />
+          <circle cx="11" cy="11" r="2" />
+        </svg>
+      );
+    case 2:
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polyline points="16 18 22 12 16 6" />
+          <polyline points="8 6 2 12 8 18" />
+          <line x1="14" y1="4" x2="10" y2="20" />
+        </svg>
+      );
+    default:
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3.5" y="15" width="3" height="5" rx="0.5" />
+          <rect x="8.5" y="12" width="3" height="8" rx="0.5" />
+          <rect x="13.5" y="8.5" width="3" height="11.5" rx="0.5" />
+          <rect x="18.5" y="4.5" width="3" height="15.5" rx="0.5" />
+        </svg>
+      );
+  }
+};
 
-    {/* Background Legs (Dark titanium alloy with ruby reflection) */}
-    <g
-      className={styles.bgLegSet}
-      fill="none"
-      stroke="#551219"
-      strokeWidth="1.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      opacity="0.6"
-    >
-      <path d="M 23 14 L 27 6 L 31 10 L 33 22" />
-      <path d="M 20 13.5 L 23 4.5 L 26 7.5 L 29 22" />
-      <path d="M 16 13.5 L 14 4.5 L 10 8.5 L 7 22" />
-      <path d="M 13 14 L 8 6 L 3 11 L 1 22" />
-    </g>
+/**
+ * Generates layered flowing silk-strand ribbons for the background SVG
+ */
+function buildFlowingWebPaths(
+  count: number,
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number,
+  spread: number
+) {
+  return Array.from({ length: count }, (_, i) => {
+    const t = i / (count - 1);
+    const offset = (t - 0.5) * spread;
+    const c1x = startX + (endX - startX) * 0.28 + offset * 0.9;
+    const c1y = startY + (endY - startY) * 0.62 - offset * 0.55;
+    const c2x = startX + (endX - startX) * 0.68 - offset * 0.45;
+    const c2y = startY + (endY - startY) * 0.22 + offset * 0.7;
+    return {
+      d: `M ${startX + offset * 0.2},${startY - offset * 0.1} C ${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${endX - offset * 0.35},${endY + offset * 0.2}`,
+      isAccent: i === Math.floor(count * 0.3) || i === Math.floor(count * 0.72),
+      opacity: Number((0.06 + (1 - Math.abs(t - 0.5) * 2) * 0.16).toFixed(3)),
+    };
+  });
+}
 
-    {/* Spinneret Silk Node / Luminous Laser Port */}
-    <circle cx="2" cy="12.5" r="1.1" fill="#FF3847" filter="url(#spiderLaserGlow)" />
+function buildOrbArcs(hubX: number, hubY: number, spokesDeg: number[], radii: number[]) {
+  const rads = spokesDeg.map((d) => (d * Math.PI) / 180);
+  const maxR = radii[radii.length - 1] + 80;
+  const spokes = rads.map((a) => ({
+    x1: hubX,
+    y1: hubY,
+    x2: Number((hubX + maxR * Math.cos(a)).toFixed(1)),
+    y2: Number((hubY + maxR * Math.sin(a)).toFixed(1)),
+  }));
+  const rings = radii.map((r, rIdx) => {
+    const segs: string[] = [];
+    for (let i = 0; i < rads.length - 1; i++) {
+      const a1 = rads[i];
+      const a2 = rads[i + 1];
+      const x1 = hubX + r * Math.cos(a1);
+      const y1 = hubY + r * Math.sin(a1);
+      const x2 = hubX + r * Math.cos(a2);
+      const y2 = hubY + r * Math.sin(a2);
+      const midA = (a1 + a2) / 2;
+      const sagR = r * 0.86;
+      const cx = hubX + sagR * Math.cos(midA);
+      const cy = hubY + sagR * Math.sin(midA);
+      segs.push(
+        i === 0
+          ? `M ${x1.toFixed(1)},${y1.toFixed(1)} Q ${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`
+          : `Q ${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`
+      );
+    }
+    return {
+      d: segs.join(' '),
+      accent: rIdx === 2 || rIdx === 4,
+      opacity: Number(Math.max(0.05, 0.14 - rIdx * 0.015).toFixed(3)),
+    };
+  });
+  return { spokes, rings };
+}
 
-    {/* Spider Abdomen (Sculpted Dark Crimson Metallic Carapace) */}
-    <path
-      d="M 15 12.5 C 15 8.5, 9.5 6, 4.5 8 C 1.5 9.5, 1 13.5, 3.5 15.5 C 6.5 17.5, 12 17, 15 12.5 Z"
-      fill="url(#spiderCrimsonChassis)"
-      stroke="rgba(255, 255, 255, 0.15)"
-      strokeWidth="0.4"
-    />
-    {/* Abdomen High-Gloss Metal Specular Highlight */}
-    <ellipse cx="7.5" cy="10" rx="3.2" ry="1.4" fill="rgba(255, 255, 255, 0.45)" transform="rotate(-15 7.5 10)" />
-
-    {/* Cephalothorax (Dark Titanium Armor Plate) */}
-    <path
-      d="M 14.5 13 C 15 9.5, 20 9, 23 11.2 C 24.5 12.2, 24.5 15, 23 16 C 20.5 17, 16 16.5, 14.5 13 Z"
-      fill="url(#spiderDarkMetalGrad)"
-      stroke="#DF2531"
-      strokeWidth="0.5"
-    />
-
-    {/* Glowing Cybernetic Ocular Sensor / Laser Eye */}
-    <circle cx="22.2" cy="12.2" r="0.8" fill="#FF4D5A" filter="url(#spiderLaserGlow)" />
-
-    {/* Chelicerae / Metal Pedipalps */}
-    <path
-      d="M 23 13 Q 26 14.5, 27 17"
-      fill="none"
-      stroke="#FF3847"
-      strokeWidth="1.2"
-      strokeLinecap="round"
-    />
-    <path
-      d="M 22.5 12 Q 25 13, 26.5 15.5"
-      fill="none"
-      stroke="#DF2531"
-      strokeWidth="1"
-      strokeLinecap="round"
-    />
-
-    {/* Foreground Articulated Metal Legs (Polished Crimson Chrome) */}
-    <g
-      className={styles.fgLegSet1}
-      fill="none"
-      stroke="#DF2531"
-      strokeWidth="1.35"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M 22 14 L 26 7 L 30 11 L 32 23" />
-      <path d="M 16 13.5 L 14 5 L 9 9 L 6 23" />
-    </g>
-
-    <g
-      className={styles.fgLegSet2}
-      fill="none"
-      stroke="#DF2531"
-      strokeWidth="1.35"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M 19 13.5 L 22 5 L 25 8 L 27 23" />
-      <path d="M 14 14 L 9 7 L 4 12 L 2 23" />
-    </g>
-  </svg>
-);
+function renderEcosystemHeadline(rawTitle: string): React.ReactNode {
+  const upper = (rawTitle || 'A CONNECTED APPROACH TO DIGITAL EXCELLENCE').trim();
+  const key = 'DIGITAL EXCELLENCE';
+  const idx = upper.toUpperCase().indexOf(key);
+  if (idx !== -1) {
+    const before = upper.slice(0, idx).trim();
+    const match = upper.slice(idx, idx + key.length);
+    const after = upper.slice(idx + key.length).trim();
+    return (
+      <>
+        {before && <span className={styles.headlineLine}>{before}</span>}
+        <span className={`${styles.headlineLine} ${styles.headlineAccent}`}>
+          {match}
+          {after ? ` ${after}` : ''}
+        </span>
+      </>
+    );
+  }
+  const words = upper.split(/\s+/);
+  if (words.length <= 2) return <span className={styles.headlineAccent}>{upper}</span>;
+  return (
+    <>
+      <span className={styles.headlineLine}>{words.slice(0, -2).join(' ')}</span>
+      <span className={`${styles.headlineLine} ${styles.headlineAccent}`}>
+        {words.slice(-2).join(' ')}
+      </span>
+    </>
+  );
+}
 
 export const AraneaSystem: React.FC = () => {
-  const wrapperRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
-  const eyebrowRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const headlineRef = useRef<HTMLHeadingElement>(null);
-  const subtextRef = useRef<HTMLParagraphElement>(null);
+  const webLayerRef = useRef<SVGSVGElement>(null);
+  const timelineLineRef = useRef<HTMLDivElement>(null);
+  const spiderRef = useRef<HTMLDivElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  // Background Spiral Web refs
-  const bgWebSvgRef = useRef<SVGSVGElement>(null);
-  const spiralPathRef = useRef<SVGPathElement>(null);
-  const weavingTipRef = useRef<SVGCircleElement>(null);
+  const { activeContent } = useCms();
+  const phil = activeContent?.home?.philosophy;
+  const stages = (phil?.stages?.length ? phil.stages : DEFAULT_STAGES).slice(0, 4);
 
-  // Desktop refs
-  const desktopStagesRef = useRef<HTMLDivElement>(null);
-  const desktopProgressRef = useRef<HTMLDivElement>(null);
-  const spiderDesktopRef = useRef<HTMLDivElement>(null);
-  const stageColsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const eyebrowText = phil?.eyebrow || 'THE ARANEA ECOSYSTEM';
+  const headlineText = phil?.title || 'A CONNECTED APPROACH TO DIGITAL EXCELLENCE';
+  const subtitleText =
+    phil?.subtitle ||
+    'Disciplines do not live in silos. From high-throughput web engineering to cinematic brand media, we connect strategy, craft, and technology into an enduring digital presence.';
 
-  // Mobile refs
-  const mobileStagesRef = useRef<HTMLDivElement>(null);
-  const mobileProgressRef = useRef<HTMLDivElement>(null);
-  const spiderMobileRef = useRef<HTMLDivElement>(null);
-  const mobileStageColsRef = useRef<(HTMLDivElement | null)[]>([]);
-
-  const [activeStage, setActiveStage] = useState(0);
-  const [reachedStageIndex, setReachedStageIndex] = useState(0);
-  const [mobileActiveStage, setMobileActiveStage] = useState(0);
-  const [mobileReachedIndex, setMobileReachedIndex] = useState(0);
-
-  // Walk debounce timer: spider stops walking when scroll stops
-  const walkTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Generate subtle, elegant, architectural generative spider-web geometry
-  const bgWebData = useMemo(() => {
-    // Structural Anchor Apex (off-center upper third)
-    const apexX = 940;
-    const apexY = 190;
-
-    // 8 Primary Tensile Cables draping outward with natural organic catenary sag
-    const strandConfigs = [
-      { endX: 80, endY: 210, sagX: 480, sagY: 240, isAccent: false },
-      { endX: 60, endY: 520, sagX: 440, sagY: 410, isAccent: false },
-      { endX: 220, endY: 820, sagX: 520, sagY: 600, isAccent: true }, // subtle warm crimson accent strand
-      { endX: 640, endY: 890, sagX: 760, sagY: 630, isAccent: false },
-      { endX: 1120, endY: 890, sagX: 1050, sagY: 620, isAccent: false },
-      { endX: 1540, endY: 740, sagX: 1320, sagY: 530, isAccent: false },
-      { endX: 1580, endY: 340, sagX: 1350, sagY: 280, isAccent: false },
-      { endX: 1400, endY: 80, sagX: 1180, sagY: 110, isAccent: false },
-    ];
-
-    const spokes = strandConfigs.map((s, idx) => ({
-      id: `spoke-${idx}`,
-      d: `M ${apexX} ${apexY} Q ${s.sagX} ${s.sagY}, ${s.endX} ${s.endY}`,
-      isAccent: s.isAccent,
-    }));
-
-    // 5 Delicate Transverse Silk Arcs bridging between structural cables
-    const arcFractions = [0.18, 0.36, 0.54, 0.74, 0.92];
-    let spiralD = '';
-    const dewNodes: { cx: number; cy: number; r: number; stepFraction: number }[] = [];
-
-    arcFractions.forEach((f, arcIdx) => {
-      // Interpolate points on each spoke at fraction f using quadratic bezier formula
-      const arcPoints = strandConfigs.map((s) => {
-        const t = f;
-        const mt = 1 - t;
-        const px = mt * mt * apexX + 2 * mt * t * s.sagX + t * t * s.endX;
-        const py = mt * mt * apexY + 2 * mt * t * s.sagY + t * t * s.endY;
-        return { x: px, y: py };
-      });
-
-      // Chain the points with subtle inward catenary curves between adjacent strands
-      for (let j = 0; j < arcPoints.length - 1; j++) {
-        const p1 = arcPoints[j];
-        const p2 = arcPoints[j + 1];
-        const midX = (p1.x + p2.x) / 2;
-        const midY = (p1.y + p2.y) / 2;
-        const sagFactor = 0.08;
-        const cpx = midX + (apexX - midX) * sagFactor;
-        const cpy = midY + (apexY - midY) * sagFactor;
-
-        if (j === 0) {
-          spiralD += `${spiralD ? ' ' : ''}M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
-        }
-        spiralD += ` Q ${cpx.toFixed(1)} ${cpy.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-      }
-
-      // Add 4 minimal, restrained connection micro-nodes
-      if (arcIdx === 1 || arcIdx === 3) {
-        const pA = arcPoints[2];
-        const pB = arcPoints[5];
-        dewNodes.push({
-          cx: Number(pA.x.toFixed(1)),
-          cy: Number(pA.y.toFixed(1)),
-          r: 1.6,
-          stepFraction: f,
-        });
-        dewNodes.push({
-          cx: Number(pB.x.toFixed(1)),
-          cy: Number(pB.y.toFixed(1)),
-          r: 1.4,
-          stepFraction: f,
-        });
-      }
-    });
-
-    return { spokes, spiralD, dewNodes, apexX, apexY };
-  }, []);
-
-  // Click on stage column on desktop
-  const handleStageClick = useCallback((index: number) => {
-    setActiveStage(index);
-    setReachedStageIndex(index);
-    const st = ScrollTrigger.getById('philosophy-pin');
-    if (st) {
-      const targetProgress = index / (PHILOSOPHY_STAGES.length - 1);
-      const targetScroll = st.start + (st.end - st.start) * targetProgress;
-      window.scrollTo({ top: targetScroll, behavior: 'smooth' });
-    } else {
-      const targetPercent = (index / (PHILOSOPHY_STAGES.length - 1)) * 100;
-      if (desktopProgressRef.current) {
-        gsap.to(desktopProgressRef.current, {
-          width: `${targetPercent}%`,
-          duration: 0.35,
-          ease: 'power2.out',
-        });
-      }
-      if (spiderDesktopRef.current) {
-        spiderDesktopRef.current.classList.add(styles.isWalking);
-        const spiderScale = 0.65;
-        gsap.to(spiderDesktopRef.current, {
-          left: `${targetPercent}%`,
-          scale: spiderScale,
-          opacity: 1,
-          duration: 0.35,
-          ease: 'power2.out',
-          onComplete: () => {
-            spiderDesktopRef.current?.classList.remove(styles.isWalking);
-          },
-        });
-      }
-    }
+  // Layered procedural SVG web geometry (zero external assets, ultra-lightweight)
+  const webGeometry = useMemo(() => {
+    const sweepMain = buildFlowingWebPaths(11, 1460, -30, 520, 470, 220);
+    const sweepLower = buildFlowingWebPaths(7, -40, 620, 460, 810, 140);
+    const upperRightOrb = buildOrbArcs(
+      1180,
+      -40,
+      [112, 128, 144, 160, 176, 192],
+      [120, 185, 255, 330, 410]
+    );
+    return { sweepMain, sweepLower, upperRightOrb };
   }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
-    const wrapper = wrapperRef.current;
-    if (!section || !wrapper) return;
+    if (!section) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) {
-      if (desktopProgressRef.current) desktopProgressRef.current.style.width = '100%';
-      if (mobileProgressRef.current) mobileProgressRef.current.style.height = '100%';
-      if (spiralPathRef.current) spiralPathRef.current.style.strokeDashoffset = '0';
-      if (spiderDesktopRef.current) {
-        spiderDesktopRef.current.style.opacity = '1';
-        spiderDesktopRef.current.style.left = '100%';
-        spiderDesktopRef.current.style.transform = 'translate(-50%, 0) scale(1.22)';
-      }
-      setReachedStageIndex(3);
-      setMobileReachedIndex(3);
-      return;
-    }
+    if (prefersReducedMotion) return;
 
     const ctx = gsap.context(() => {
-      // 1. Reveal header
-      if (headerRef.current) {
+      // Staggered editorial header reveal
+      gsap.fromTo(
+        `.${styles.revealHeader}`,
+        { opacity: 0, y: 22 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.72,
+          stagger: 0.1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 80%',
+            once: true,
+          },
+        }
+      );
+
+      // Progressive connecting timeline line draw
+      if (timelineLineRef.current) {
         gsap.fromTo(
-          [eyebrowRef.current, headlineRef.current, subtextRef.current],
-          { opacity: 0, y: 24 },
+          timelineLineRef.current,
+          { scaleX: 0 },
           {
-            opacity: 1,
-            y: 0,
-            duration: 0.85,
-            stagger: 0.1,
-            ease: 'power3.out',
+            scaleX: 1,
+            duration: 1.05,
+            ease: 'power2.out',
             scrollTrigger: {
-              trigger: wrapper,
-              start: 'top 80%',
+              trigger: `.${styles.timelineWrap}`,
+              start: 'top 86%',
+              once: true,
             },
           }
         );
       }
 
-      const mm = gsap.matchMedia();
-
-      // DESKTOP GSAP SCROLL EXPERIENCE (min-width: 769px)
-      // PINNED: User scrolls through Stage 01 to 04 with spider birth/growth & spiral web weaving
-      mm.add('(min-width: 769px)', () => {
-        // Pre-cache SVG elements once (eliminates 120+ querySelectorAll calls per second during scrub)
-        const spokeNodes = bgWebSvgRef.current
-          ? Array.from(bgWebSvgRef.current.querySelectorAll<SVGPathElement>('.bg-web-spoke'))
-          : [];
-        const dewNodes = bgWebSvgRef.current
-          ? Array.from(bgWebSvgRef.current.querySelectorAll<SVGCircleElement>('.bg-spiral-dew')).map((el) => ({
-              el,
-              fraction: Number(el.getAttribute('data-fraction') || 0),
-              active: false,
-            }))
-          : [];
-
-        const pinTrigger = ScrollTrigger.create({
-          id: 'philosophy-pin',
-          trigger: wrapper,
-          start: 'top top',
-          end: '+=130%',
-          pin: section,
-          pinSpacing: true,
-          anticipatePin: 1,
-          scrub: 0.45,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            const p = self.progress; // 0.0 to 1.0
-
-            // 1. Progress line
-            if (desktopProgressRef.current) {
-              const targetWidth = Math.min(100, Math.max(0, p * 100));
-              desktopProgressRef.current.style.width = `${targetWidth}%`;
-            }
-
-            // 2. Cybernetic Metal Spider Traversal & Dynamic Growth (GROW GROW GROW GROW)
-            if (spiderDesktopRef.current) {
-              const spiderLeft = Math.min(100, Math.max(0, p * 100));
-              // Dynamic scale growth: from sleek 0.85 at Strategy to monumental 2.65 at GROW!
-              const currentScale = 0.85 + p * 1.80;
-              spiderDesktopRef.current.style.opacity = '1';
-              spiderDesktopRef.current.style.left = `${spiderLeft}%`;
-              spiderDesktopRef.current.style.transform = `translate(-50%, 0) scale(${currentScale.toFixed(3)})`;
-              spiderDesktopRef.current.style.transformOrigin = 'bottom center';
-
-              if (p > 0.005) {
-                spiderDesktopRef.current.classList.add(styles.isWalking);
-                if (walkTimerRef.current) {
-                  clearTimeout(walkTimerRef.current);
-                }
-                walkTimerRef.current = setTimeout(() => {
-                  spiderDesktopRef.current?.classList.remove(styles.isWalking);
-                }, 140);
-              } else {
-                spiderDesktopRef.current.classList.remove(styles.isWalking);
-              }
-            }
-
-            // 3. Continuous Silk Weaving
-            if (spiralPathRef.current) {
-              const spiralOffset = 1000 * (1 - Math.min(1, Math.max(0, p)));
-              spiralPathRef.current.style.strokeDashoffset = `${spiralOffset}`;
-            }
-
-            // Spokes draw outward (Zero DOM Query)
-            const spokeProgress = Math.min(1, Math.max(0, p * 1.35));
-            const spokeOffset = 1000 * (1 - spokeProgress);
-            for (let i = 0; i < spokeNodes.length; i++) {
-              spokeNodes[i].style.strokeDashoffset = `${spokeOffset}`;
-            }
-
-            // Dew drops appear as the silk reaches them (Cached & Diffed)
-            for (let i = 0; i < dewNodes.length; i++) {
-              const shouldBeActive = p >= dewNodes[i].fraction;
-              if (dewNodes[i].active !== shouldBeActive) {
-                dewNodes[i].active = shouldBeActive;
-                dewNodes[i].el.style.opacity = shouldBeActive ? '0.75' : '0';
-              }
-            }
-
-            // 4. Weaving Tip Micro-Accent
-            if (weavingTipRef.current) {
-              if (p > 0.02 && p < 0.98) {
-                const tipX = bgWebData.apexX + (p - 0.5) * 350;
-                const tipY = bgWebData.apexY + p * 200;
-                weavingTipRef.current.setAttribute('cx', tipX.toFixed(1));
-                weavingTipRef.current.setAttribute('cy', tipY.toFixed(1));
-                weavingTipRef.current.style.opacity = '0.4';
-              } else {
-                weavingTipRef.current.style.opacity = '0';
-              }
-            }
-
-            // 5. Stage Progression (Numbers & Accents turn red, text remains readable black)
-            let reached = 0;
-            if (p >= 0.88) {
-              reached = 3;
-            } else if (p >= 0.58) {
-              reached = 2;
-            } else if (p >= 0.25) {
-              reached = 1;
-            } else {
-              reached = 0;
-            }
-            setReachedStageIndex(reached);
-
-            let active = 0;
-            if (p >= 0.82) {
-              active = 3;
-            } else if (p >= 0.48) {
-              active = 2;
-            } else if (p >= 0.18) {
-              active = 1;
-            } else {
-              active = 0;
-            }
-            setActiveStage(active);
+      // Sequential node illumination
+      gsap.fromTo(
+        `.${styles.timelineNode}`,
+        { opacity: 0, scale: 0.5 },
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 0.45,
+          stagger: 0.14,
+          ease: 'back.out(1.6)',
+          scrollTrigger: {
+            trigger: `.${styles.timelineWrap}`,
+            start: 'top 86%',
+            once: true,
           },
-        });
-
-        // Entrance of stage columns
-        const cols = stageColsRef.current.filter(Boolean);
-        if (cols.length > 0) {
-          gsap.fromTo(
-            cols,
-            { opacity: 0, y: 24 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.8,
-              stagger: 0.08,
-              ease: 'power2.out',
-              scrollTrigger: {
-                trigger: wrapper,
-                start: 'top 78%',
-              },
-            }
-          );
         }
+      );
 
-        return () => {
-          pinTrigger.kill();
-        };
-      });
+      // Sequential card entrance with subtle vertical lift
+      gsap.fromTo(
+        `.${styles.stageCard}`,
+        { opacity: 0, y: 26 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.65,
+          stagger: 0.11,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: `.${styles.cardsGrid}`,
+            start: 'top 88%',
+            once: true,
+          },
+        }
+      );
 
-      // MOBILE GSAP SCROLL EXPERIENCE (max-width: 768px)
-      mm.add('(max-width: 768px)', () => {
-        const mobileContainer = mobileStagesRef.current;
-        if (!mobileContainer) return;
-
-        ScrollTrigger.create({
-          trigger: mobileContainer,
-          start: 'top 78%',
-          end: 'bottom 55%',
-          scrub: 0.3,
-          onUpdate: (self) => {
-            const p = self.progress;
-
-            if (mobileProgressRef.current) {
-              const targetHeight = Math.min(100, Math.max(0, p * 100));
-              mobileProgressRef.current.style.height = `${targetHeight}%`;
-            }
-
-            // Spider Movement & Dynamic Growth on Mobile Vertical Rail (GROW GROW GROW GROW)
-            if (spiderMobileRef.current) {
-              const spiderTop = Math.min(100, Math.max(0, p * 100));
-              const currentScale = 0.85 + p * 1.80;
-              spiderMobileRef.current.style.opacity = '1';
-              spiderMobileRef.current.style.top = `${spiderTop}%`;
-              spiderMobileRef.current.style.transform = `translate(0, -50%) rotate(90deg) scale(${currentScale.toFixed(3)})`;
-              spiderMobileRef.current.style.transformOrigin = 'center center';
-
-              if (p > 0.005) {
-                spiderMobileRef.current.classList.add(styles.isWalking);
-                if (walkTimerRef.current) {
-                  clearTimeout(walkTimerRef.current);
-                }
-                walkTimerRef.current = setTimeout(() => {
-                  spiderMobileRef.current?.classList.remove(styles.isWalking);
-                }, 140);
-              } else {
-                spiderMobileRef.current.classList.remove(styles.isWalking);
-              }
-            }
-
-            // Spiral Weave on Mobile
-            if (spiralPathRef.current) {
-              const spiralOffset = 1000 * (1 - Math.min(1, Math.max(0, p)));
-              spiralPathRef.current.style.strokeDashoffset = `${spiralOffset}`;
-            }
-
-            let reached = 0;
-            if (p >= 0.88) {
-              reached = 3;
-            } else if (p >= 0.58) {
-              reached = 2;
-            } else if (p >= 0.25) {
-              reached = 1;
-            } else {
-              reached = 0;
-            }
-            setMobileReachedIndex(reached);
-
-            let active = 0;
-            if (p >= 0.82) {
-              active = 3;
-            } else if (p >= 0.48) {
-              active = 2;
-            } else if (p >= 0.18) {
-              active = 1;
-            } else {
-              active = 0;
-            }
-            setMobileActiveStage(active);
+      // Gentle scroll-linked vertical parallax on background web & suspended spider
+      if (webLayerRef.current) {
+        gsap.to(webLayerRef.current, {
+          y: -28,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: 0.2,
           },
         });
-
-        const mobileCols = mobileStageColsRef.current.filter(Boolean);
-        mobileCols.forEach((item) => {
-          gsap.fromTo(
-            item,
-            { opacity: 0, y: 20 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.7,
-              ease: 'power2.out',
-              scrollTrigger: {
-                trigger: item,
-                start: 'top 88%',
-              },
-            }
-          );
-        });
-      });
-    }, wrapper);
-
-    return () => {
-      ctx.revert();
-      if (walkTimerRef.current) {
-        clearTimeout(walkTimerRef.current);
       }
-    };
+
+      if (spiderRef.current) {
+        gsap.to(spiderRef.current, {
+          y: 42,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: 0.25,
+          },
+        });
+      }
+    }, section);
+
+    return () => ctx.revert();
   }, []);
 
-  const { activeContent } = useCms();
-  const phil = activeContent?.home?.philosophy;
-  const stages = phil?.stages?.length ? phil.stages : PHILOSOPHY_STAGES;
-
   return (
-    <div ref={wrapperRef} className={styles.systemWrapper}>
-      <section ref={sectionRef} id="philosophy" className={styles.section} aria-label="Our Philosophy">
-        {/* ── REFINED ARCHITECTURAL GENERATIVE SILK INSTALLATION ── */}
-        <div className={styles.bgWebContainer} aria-hidden="true">
-          <svg
-            ref={bgWebSvgRef}
-            viewBox="0 0 1600 900"
-            preserveAspectRatio="xMidYMid slice"
-            className={styles.bgWebSvg}
-          >
+    <section
+      ref={sectionRef}
+      id="philosophy"
+      className={styles.section}
+      aria-labelledby="aranea-ecosystem-heading"
+    >
+      {/* Signature Multi-Layer SVG Spider Web Environment */}
+      <div className={styles.bgEnvironment} aria-hidden="true">
+        <svg
+          ref={webLayerRef}
+          className={styles.webSvg}
+          viewBox="0 0 1440 820"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient id="ecoSilkRed" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#df2531" stopOpacity="0.68" />
+              <stop offset="48%" stopColor="#df2531" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#df2531" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="ecoSilkSilver" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
+              <stop offset="55%" stopColor="#C8C9D2" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </linearGradient>
+            <filter id="ecoWebGlow" x="-10%" y="-10%" width="120%" height="120%">
+              <feGaussianBlur stdDeviation="2.4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          {/* Upper-right delicate orb-weaver depth layer */}
+          <g>
+            {webGeometry.upperRightOrb.spokes.map((s, i) => (
+              <line
+                key={`us-${i}`}
+                x1={s.x1}
+                y1={s.y1}
+                x2={s.x2}
+                y2={s.y2}
+                stroke={i % 2 === 0 ? 'rgba(223,37,49,0.16)' : 'rgba(255,255,255,0.08)'}
+                strokeWidth="0.7"
+              />
+            ))}
+            {webGeometry.upperRightOrb.rings.map((r, i) => (
+              <path
+                key={`ur-${i}`}
+                d={r.d}
+                stroke={r.accent ? 'rgba(223,37,49,0.22)' : `rgba(255,255,255,${r.opacity})`}
+                strokeWidth={r.accent ? '0.85' : '0.65'}
+              />
+            ))}
+          </g>
+
+          {/* Flowing diagonal silk-strand sweep behind timeline */}
+          <g className={styles.webBreathGroup}>
+            {webGeometry.sweepMain.map((strand, i) => (
+              <path
+                key={`sm-${i}`}
+                d={strand.d}
+                stroke={strand.isAccent ? 'url(#ecoSilkRed)' : 'url(#ecoSilkSilver)'}
+                strokeWidth={strand.isAccent ? '1.2' : '0.75'}
+                opacity={strand.isAccent ? 0.92 : strand.opacity * 2.1}
+                filter={strand.isAccent ? 'url(#ecoWebGlow)' : undefined}
+              />
+            ))}
+          </g>
+
+          {/* Subtle lower-left balancing silk sweep */}
+          <g>
+            {webGeometry.sweepLower.map((strand, i) => (
+              <path
+                key={`sl-${i}`}
+                d={strand.d}
+                stroke={strand.isAccent ? 'rgba(223,37,49,0.16)' : 'rgba(255,255,255,0.065)'}
+                strokeWidth={strand.isAccent ? '0.85' : '0.6'}
+              />
+            ))}
+          </g>
+        </svg>
+
+        {/* Restrained ambient upper-right glow */}
+        <div className={styles.ambientCrimsonGlow} />
+
+        {/* Subtle bottom architectural floor horizon */}
+        <div className={styles.bottomHorizonLine} />
+      </div>
+
+      {/* Restrained Suspended Spider near upper-right */}
+      <div ref={spiderRef} className={styles.hangingSpiderWrap} aria-hidden="true">
+        <div className={styles.spiderSilkThread} />
+        <div className={styles.spiderSway}>
+          <svg width="46" height="52" viewBox="0 0 48 54" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              {/* Luminous Neon Crimson Glow Filter */}
-              <filter id="darkNeonGlow" x="-50%" y="-50%" width="200%" height="200%">
-                <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#DF2531" floodOpacity="0.85" />
-              </filter>
-              <filter id="softCrimsonGlow" x="-30%" y="-30%" width="160%" height="160%">
-                <feDropShadow dx="0" dy="0" stdDeviation="2" floodColor="#DF2531" floodOpacity="0.6" />
-              </filter>
-              {/* Radiant Silk Weave Laser Gradient */}
-              <linearGradient id="silkWeaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#DF2531" stopOpacity="0.95" />
-                <stop offset="50%" stopColor="#FF4D5A" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#9E0C17" stopOpacity="0.5" />
+              <linearGradient id="ecoSpiderBody" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#ff4754" />
+                <stop offset="42%" stopColor="#b91622" />
+                <stop offset="100%" stopColor="#260508" />
+              </linearGradient>
+              <linearGradient id="ecoSpiderHead" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#52525c" />
+                <stop offset="55%" stopColor="#18181c" />
+                <stop offset="100%" stopColor="#09090b" />
               </linearGradient>
             </defs>
-
-            {/* Central Architectural Apex Anchor (Glowing ruby core with concentric metallic rings) */}
-            <circle cx={bgWebData.apexX} cy={bgWebData.apexY} r="3" fill="#DF2531" filter="url(#darkNeonGlow)" />
-            <circle cx={bgWebData.apexX} cy={bgWebData.apexY} r="10" fill="none" stroke="rgba(223, 37, 49, 0.45)" strokeWidth="0.85" />
-            <circle cx={bgWebData.apexX} cy={bgWebData.apexY} r="22" fill="none" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="0.5" strokeDasharray="3 4" />
-
-            {/* Primary Structural Tensile Cables (Organic catenary curves) */}
-            {bgWebData.spokes.map((spoke) => (
-              <path
-                key={spoke.id}
-                className="bg-web-spoke"
-                d={spoke.d}
-                stroke={spoke.isAccent ? 'rgba(223, 37, 49, 0.45)' : 'rgba(255, 255, 255, 0.12)'}
-                strokeWidth={spoke.isAccent ? '1.2' : '0.8'}
-                filter={spoke.isAccent ? 'url(#softCrimsonGlow)' : undefined}
-                fill="none"
-              />
-            ))}
-
-            {/* Base Transverse Silk Drape Curves */}
-            <path
-              className="bg-spiral-base"
-              d={bgWebData.spiralD}
-              stroke="rgba(255, 255, 255, 0.07)"
-              strokeWidth="0.7"
-              fill="none"
-            />
-
-            {/* Active Drawing Silk Weave Strand */}
-            <path
-              ref={spiralPathRef}
-              className="bg-spiral-strand"
-              d={bgWebData.spiralD}
-              pathLength="1000"
-              strokeDasharray="1000"
-              strokeDashoffset="1000"
-              stroke="url(#silkWeaveGrad)"
-              strokeWidth="1.3"
-              filter="url(#softCrimsonGlow)"
-              fill="none"
-            />
-
-            {/* Subtle Structural Connection Micro-Nodes */}
-            {bgWebData.dewNodes.map((dew, dIdx) => (
-              <circle
-                key={`dew-${dIdx}`}
-                className="bg-spiral-dew"
-                data-fraction={dew.stepFraction}
-                cx={dew.cx}
-                cy={dew.cy}
-                r={dew.r}
-                fill={dIdx === 0 ? '#FF3847' : '#DF2531'}
-                filter="url(#softCrimsonGlow)"
-                opacity={dIdx === 0 ? '0.85' : '0'}
-              />
-            ))}
-
-            {/* Weaving Tip Micro-Accent */}
-            <circle
-              ref={weavingTipRef}
-              cx={bgWebData.apexX}
-              cy={bgWebData.apexY}
-              r="2.5"
-              fill="#FF4D5A"
-              filter="url(#darkNeonGlow)"
-              opacity="0"
-            />
+            {/* 8 Jointed legs */}
+            <g stroke="#df2531" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20.5 22 L12.5 14.5 L8.5 7.5" />
+              <path d="M27.5 22 L35.5 14.5 L39.5 7.5" />
+              <path d="M19.5 24 L8.5 20.5 L4 26.5" />
+              <path d="M28.5 24 L39.5 20.5 L44 26.5" />
+              <path d="M19.5 26.5 L9.5 30 L5.5 38.5" />
+              <path d="M28.5 26.5 L38.5 30 L42.5 38.5" />
+              <path d="M20.5 28.5 L12.5 38 L10.5 47" />
+              <path d="M27.5 28.5 L35.5 38 L37.5 47" />
+            </g>
+            {/* Abdomen */}
+            <ellipse cx="24" cy="31.5" rx="6.6" ry="8.4" fill="url(#ecoSpiderBody)" stroke="rgba(255,255,255,0.22)" strokeWidth="0.6" />
+            <ellipse cx="22.1" cy="28.2" rx="1.8" ry="3.2" fill="rgba(255,255,255,0.28)" transform="rotate(-12 22.1 28.2)" />
+            {/* Cephalothorax */}
+            <ellipse cx="24" cy="21" rx="4.4" ry="4.1" fill="url(#ecoSpiderHead)" stroke="#df2531" strokeWidth="0.6" />
+            {/* Subtle glowing eyes */}
+            <circle cx="22.4" cy="18.6" r="0.85" fill="#ff4d5a" />
+            <circle cx="25.6" cy="18.6" r="0.85" fill="#ff4d5a" />
           </svg>
         </div>
+      </div>
 
-        <div className={styles.container}>
-          {/* Eyebrow Label */}
-          <div ref={eyebrowRef} className={styles.eyebrow}>
+      {/* Main Content Container */}
+      <div className={styles.container}>
+        {/* 1. Editorial Header */}
+        <div className={styles.headerBlock}>
+          <div className={`${styles.eyebrow} ${styles.revealHeader}`}>
             <span className={styles.marker} aria-hidden="true" />
             <EditableField
               fieldPath="home.philosophy.eyebrow"
               fieldLabel="Philosophy Eyebrow"
-              value={phil?.eyebrow || 'OUR PHILOSOPHY'}
+              value={eyebrowText}
             >
-              <span className={styles.eyebrowText}>{phil?.eyebrow || 'OUR PHILOSOPHY'}</span>
+              <span className={styles.eyebrowText}>{eyebrowText}</span>
             </EditableField>
+            <span className={styles.eyebrowLine} aria-hidden="true" />
           </div>
 
-          {/* Master Editorial Header */}
-          <div ref={headerRef} className={styles.headerBlock}>
-            <EditableField
-              fieldPath="home.philosophy.title"
-              fieldLabel="Philosophy Headline"
-              value={phil?.title || 'Connecting Ideas, Design, and Technology.'}
+          <EditableField
+            fieldPath="home.philosophy.title"
+            fieldLabel="Philosophy Headline"
+            value={headlineText}
+          >
+            <h2
+              id="aranea-ecosystem-heading"
+              className={`${styles.headline} ${styles.revealHeader}`}
             >
-              <h2 ref={headlineRef} className={styles.headline}>
-                {phil?.title || 'Connecting Ideas, Design, and Technology.'}
-              </h2>
-            </EditableField>
-            <EditableField
-              fieldPath="home.philosophy.subtitle"
-              fieldLabel="Philosophy Subtext"
-              value={phil?.subtitle || 'We bring strategy, creativity, and technology together to create meaningful digital experiences.'}
-              isTextarea={true}
-              isBlock={true}
-            >
-              <p ref={subtextRef} className={styles.subtext}>
-                {phil?.subtitle || 'We bring strategy, creativity, and technology together to create meaningful digital experiences.'}
-              </p>
-            </EditableField>
-          </div>
+              {renderEcosystemHeadline(headlineText)}
+            </h2>
+          </EditableField>
 
-          {/* ── DESKTOP CONTINUOUS EDITORIAL COMPOSITION ── */}
-          <div ref={desktopStagesRef} className={styles.desktopComposition}>
-            {/* Horizontal Timeline Track: Clean hairline with growing Navbar Walking Spider */}
-            <div className={styles.timelineTrack} aria-hidden="true">
-              <div className={styles.timelineBaseLine} />
-              <div ref={desktopProgressRef} className={styles.timelineProgressBar} />
+          <EditableField
+            fieldPath="home.philosophy.subtitle"
+            fieldLabel="Philosophy Subtext"
+            value={subtitleText}
+            isTextarea={true}
+            isBlock={true}
+          >
+            <p className={`${styles.subtext} ${styles.revealHeader}`}>{subtitleText}</p>
+          </EditableField>
+        </div>
 
-              {/* Small Navbar 3D Spider: Refined jewel accent on timeline */}
-              <div
-                ref={spiderDesktopRef}
-                className={styles.timelineSpider}
-                style={{
-                  left: '0%',
-                  opacity: 1,
-                  transform: 'translate(-50%, 0) scale(0.85)',
-                  transformOrigin: 'bottom center',
-                }}
-              >
-                <NavbarSpiderWalking />
-              </div>
-
-              <div className={styles.timelineNodes}>
-                {stages.map((_, idx) => (
-                  <div
-                    key={idx}
-                    className={`${styles.timelineNode} ${idx <= reachedStageIndex ? styles.nodeActive : ''}`}
+        {/* 2. Connecting Horizontal Timeline (Desktop: 4 nodes centered above each card) */}
+        <div className={styles.timelineWrap} aria-hidden="true">
+          <div className={styles.timelineTrack} />
+          <div ref={timelineLineRef} className={styles.timelineProgressLine} />
+          <div className={styles.timelineNodesGrid}>
+            {stages.map((stage, idx) => {
+              const isHighlighted = idx === activeIndex;
+              return (
+                <div key={`node-${stage.number}`} className={styles.timelineNodeSlot}>
+                  <span
+                    className={`${styles.timelineNode} ${
+                      isHighlighted ? styles.timelineNodeActive : ''
+                    }`}
                   />
-                ))}
-              </div>
-            </div>
-
-            {/* 4 Connected Philosophy Process Columns */}
-            <div className={styles.stagesRow}>
-              {stages.map((stage, idx) => {
-                const isCurrent = idx === activeStage;
-                const isReached = idx <= reachedStageIndex;
-
-                return (
-                  <button
-                    key={stage.number}
-                    ref={(el) => {
-                      stageColsRef.current[idx] = el;
-                    }}
-                    type="button"
-                    className={`${styles.stageCol} ${isReached ? styles.stageReached : ''} ${
-                      isCurrent ? styles.stageActive : ''
-                    }`}
-                    onClick={() => handleStageClick(idx)}
-                    aria-label={`${stage.number} ${stage.name}`}
-                  >
-                    {/* Subtle Top Accent Indicator */}
-                    <div className={styles.stageIndicator} aria-hidden="true" />
-
-                    {/* Stage Number */}
-                    <div className={styles.stageMeta}>
-                      <span className={styles.stageNumber}>{stage.number}</span>
-                    </div>
-
-                    {/* Stage Title in Solid Dark Charcoal */}
-                    <EditableField
-                      fieldPath={`home.philosophy.stages.${idx}.name`}
-                      fieldLabel="Stage Name"
-                      value={stage.name}
-                    >
-                      <h3 className={styles.stageName}>{stage.name}</h3>
-                    </EditableField>
-
-                    {/* Stage Description in High Contrast Muted Slate */}
-                    <EditableField
-                      fieldPath={`home.philosophy.stages.${idx}.summary`}
-                      fieldLabel="Stage Summary"
-                      value={stage.summary}
-                      isTextarea={true}
-                      isBlock={true}
-                    >
-                      <p className={styles.stageSummary}>{stage.summary}</p>
-                    </EditableField>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ── MOBILE VERTICAL EDITORIAL COMPOSITION ── */}
-          <div ref={mobileStagesRef} className={styles.mobileComposition}>
-            {/* Vertical Progress Rail with Growing Navbar Walking Spider on Side */}
-            <div className={styles.mobileRail} aria-hidden="true">
-              <div className={styles.mobileRailTrack} />
-              <div ref={mobileProgressRef} className={styles.mobileRailProgress} />
-              <div
-                ref={spiderMobileRef}
-                className={styles.mobileSpider}
-                style={{
-                  top: '0%',
-                  opacity: 1,
-                  transform: 'translate(0, -50%) rotate(90deg) scale(0.85)',
-                  transformOrigin: 'center center',
-                }}
-              >
-                <NavbarSpiderWalking />
-              </div>
-            </div>
-
-            {/* Vertically Stacked Philosophy Stages with Solid Black Typography */}
-            <div className={styles.mobileStagesList}>
-              {PHILOSOPHY_STAGES.map((stage, idx) => {
-                const isCurrent = idx === mobileActiveStage;
-                const isReached = idx <= mobileReachedIndex;
-
-                return (
-                  <div
-                    key={stage.number}
-                    ref={(el) => {
-                      mobileStageColsRef.current[idx] = el;
-                    }}
-                    className={`${styles.mobileStageItem} ${isReached ? styles.mobileStageReached : ''} ${
-                      isCurrent ? styles.mobileStageActive : ''
-                    }`}
-                  >
-                    <div className={styles.mobileStageIndicator} aria-hidden="true">
-                      <span
-                        className={`${styles.mobileNode} ${isReached ? styles.mobileNodeActive : ''}`}
-                      />
-                    </div>
-                    <div className={styles.mobileStageContent}>
-                      <div className={styles.mobileStageMeta}>
-                        <span className={styles.mobileStageNumber}>{stage.number}</span>
-                      </div>
-                      <h3 className={styles.mobileStageName}>{stage.name}</h3>
-                      <p className={styles.mobileStageSummary}>{stage.summary}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
         </div>
-      </section>
-    </div>
+
+        {/* 3. Four Equally Sized Ecosystem Stage Cards */}
+        <div className={styles.cardsGrid}>
+          {stages.map((stage, idx) => {
+            const isHighlighted = idx === activeIndex;
+
+            return (
+              <article
+                key={stage.number}
+                onMouseEnter={() => setActiveIndex(idx)}
+                onFocus={() => setActiveIndex(idx)}
+                tabIndex={0}
+                className={`${styles.stageCard} ${isHighlighted ? styles.stageCardActive : ''}`}
+              >
+                {/* Mobile-only vertical timeline node */}
+                <span className={styles.mobileTimelineDot} aria-hidden="true" />
+
+                <div className={styles.cardTop}>
+                  <span className={styles.stageNumber}>{stage.number}</span>
+                  <div className={styles.iconWrap}>
+                    <StageIcon index={idx} />
+                  </div>
+                </div>
+
+                <div className={styles.cardBody}>
+                  <EditableField
+                    fieldPath={`home.philosophy.stages.${idx}.name`}
+                    fieldLabel="Stage Name"
+                    value={stage.name}
+                  >
+                    <h3 className={styles.stageName}>{stage.name}</h3>
+                  </EditableField>
+
+                  <EditableField
+                    fieldPath={`home.philosophy.stages.${idx}.summary`}
+                    fieldLabel="Stage Summary"
+                    value={stage.summary}
+                    isTextarea={true}
+                    isBlock={true}
+                  >
+                    <p className={styles.stageSummary}>{stage.summary}</p>
+                  </EditableField>
+                </div>
+
+                <div className={styles.cardFooter} aria-hidden="true">
+                  <span className={styles.stageArrow}>&rarr;</span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 };
 

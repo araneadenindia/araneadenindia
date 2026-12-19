@@ -1,0 +1,1373 @@
+rules_version = '2';
+
+// ===============================================================
+// Aranea Connect Phase 1 HRMS — Cloud Firestore Security Rules
+// Project: aranea-den-web | Database: (default)
+// ===============================================================
+//
+// Assumed Data Model
+// ===============================================================
+//
+// Authority Source:
+//   Firebase Auth custom claims ONLY:
+//     - CEO (Super Admin): request.auth.token.role == 'ceo'
+//     - Employee:          request.auth.token.role == 'employee'
+//   Document fields (such as user.role) are NEVER trusted for authorization.
+//
+// Collection: users/{uid}
+//   Document ID: Firebase Auth UID
+//   Fields:
+//     - uid: string (optional, 1..128, immutable, must equal {uid} on owner create)
+//     - email: string (optional, valid email, <= 254, immutable for owner)
+//     - fullName: string (optional, <= 120)
+//     - photoURL: string (optional, http/https URL, base64 image data URI, or empty, <= 1000000)
+//     - role: string (required, 'ceo' | 'employee', immutable for owner)
+//     - status: string (optional, 'pending' | 'active' | 'rejected' | 'inactive' | 'suspended' | 'deleted', immutable for owner)
+//     - isDeleted: bool (optional, immutable for owner)
+//     - employeeId: string (optional, <= 64, immutable for owner)
+//     - onboardingCompleted: bool (optional)
+//     - authProviders: list<string> (optional, <= 10)
+//     - createdAt: timestamp (optional, immutable for owner)
+//     - updatedAt: timestamp (optional)
+//     - lastLoginAt: timestamp (optional)
+//     - createdBy: string (optional, <= 128, immutable for owner)
+//
+// Collection: employees/{uid}
+//   Document ID: Firebase Auth UID
+//   Fields:
+//     - uid: string (optional, 1..128, immutable)
+//     - employeeId: string (optional, <= 64, immutable for owner)
+//     - email: string (optional, valid email, <= 254, immutable for owner)
+//     - fullName: string (required, 1..120)
+//     - age: number | null (optional on CEO-created placeholder; required 16..100 on employee self-create)
+//     - gender: string (optional 0..40 on CEO-created placeholder; required 1..40 on employee self-create)
+//     - mobile: string (optional 0..30 on CEO-created placeholder; required 5..30 on employee self-create)
+//     - photoURL: string (optional, http/https URL, base64 image data URI, or empty, <= 1000000)
+//     - role: string (required, 'ceo' | 'employee', immutable for owner)
+//     - status: string (required, 'pending' | 'active' | 'rejected' | 'inactive' | 'suspended' | 'deleted', immutable for owner)
+//     - isDeleted: bool (required, immutable for owner)
+//     - onboardingCompleted: bool (optional)
+//     - upiId: string (optional, <= 100)
+//     - upiVerified: bool (optional)
+//     - department: string (optional, <= 100)
+//     - designation: string (optional, <= 100)
+//     - joiningDate: timestamp | string (optional, <= 40)
+//     - address: string (optional, <= 500)
+//     - emergencyContact: string (optional, <= 100)
+//     - notes: string (optional, <= 2000)
+//     - createdAt: timestamp (optional, immutable for owner)
+//     - updatedAt: timestamp (optional)
+//     - createdBy: string (optional, <= 128, immutable for owner)
+//
+// Collection: tasks/{taskId}
+//   Document ID: auto-generated or custom string ID
+//   Fields:
+//     - id / taskId: string (optional, <= 128, immutable for employee)
+//     - title: string (required, 1..200)
+//     - description: string (optional, <= 5000)
+//     - assignedTo: string (required, 1..128, employee UID)
+//     - assignedToName: string (optional, <= 120)
+//     - assignedToEmployeeId: string (optional, <= 64)
+//     - serviceCategory: string (optional, <= 100)
+//     - priority: string (optional, 'low' | 'medium' | 'high' | 'urgent')
+//     - status: string (required, 'pending' | 'in_progress' | 'submitted' | 'completed' | 'cancelled' | 'overdue')
+//     - startDate: string (optional, <= 40, immutable for employee)
+//     - deadline: timestamp | string (optional, <= 40)
+//     - instructions: string (optional, <= 5000)
+//     - serviceFields: map (optional, <= 50 keys)
+//     - referenceAttachments: list (optional, <= 20 items)
+//     - startedAt: timestamp (optional)
+//     - submittedAt: timestamp (optional)
+//     - completedAt: timestamp (optional)
+//     - cancelledAt: timestamp (optional)
+//     - latestSubmissionId: string (optional, <= 128)
+//     - history: list (optional, <= 100 items)
+//     - createdAt: timestamp (required, immutable for employee)
+//     - updatedAt: timestamp (optional)
+//     - createdBy: string (required, 1..128, immutable for employee)
+//     - createdByName: string (optional, <= 120, immutable for employee)
+//
+// Collection: task_submissions/{submissionId}
+//   Document ID: auto-generated ID
+//   Fields:
+//     - id / submissionId: string (optional, <= 128)
+//     - taskId: string (required, 1..128)
+//     - taskTitle: string (optional, <= 200)
+//     - employeeId: string (required, 1..128, must equal request.auth.uid on employee create)
+//     - employeeName: string (optional, <= 120)
+//     - employeeCode: string (optional, <= 64)
+//     - completedTitle: string (required, 1..200)
+//     - workDescription: string (required, 1..10000)
+//     - deliverableLinks: list (optional, <= 20 items)
+//     - attachments: list (optional, <= 20 items)
+//     - notes: string (optional, <= 2000)
+//     - serviceFields: map (optional, <= 50 keys)
+//     - submittedAt: timestamp (required, must equal request.time on create)
+//     - isLate: bool (optional)
+//     - createdAt: timestamp (optional)
+//     - updatedAt: timestamp (optional)
+//     - reviewStatus: string (optional, 'pending' | 'approved' | 'revision_requested' | 'rejected')
+//     - reviewNotes: string (optional, <= 2000)
+//     - reviewedAt: timestamp (optional)
+//     - reviewedBy: string (optional, <= 128)
+//
+// Collection: events/{eventId}
+//   Document ID: auto-generated ID
+//   Fields:
+//     - id: string (optional, <= 128)
+//     - title: string (required, 1..200)
+//     - description: string (optional, <= 5000)
+//     - date: string | timestamp (optional, <= 40)
+//     - startTime: string (optional, <= 40)
+//     - endTime: string (optional, <= 40)
+//     - location: string (optional, <= 300)
+//     - venueOrLink: string (optional, <= 2048)
+//     - posterUrl: string (optional, http/https URL, base64 image data URI, or empty, <= 1000000)
+//     - locationName: string (optional, <= 300)
+//     - address: string (optional, <= 500)
+//     - latitude: number | null (optional, -90..90)
+//     - longitude: number | null (optional, -180..180)
+//     - meetingLink: string (optional, http/https URL or empty, <= 2048)
+//     - eventType: string (optional, <= 60)
+//     - audienceType: string (required, 'all' | 'selected' | 'specific')
+//     - targetEmployeeIds: list (optional, <= 500 items)
+//     - status: string (optional, 'scheduled' | 'cancelled' | 'completed')
+//     - createdAt: timestamp (optional)
+//     - updatedAt: timestamp (optional)
+//     - createdBy: string (optional, <= 128)
+//
+// Collection: notifications/{notificationId}
+//   Document ID: auto-generated ID
+//   Fields:
+//     - id: string (optional, <= 128)
+//     - recipientId: string (optional, <= 128)
+//     - recipientRole: string (optional, 'ceo' | 'employee')
+//     - senderId: string (optional, <= 128)
+//     - senderName: string (optional, <= 120)
+//     - type: string (required, <= 80; employee-creatable to CEO: 'employee_joined' | 'task_started' | 'task_submitted' | 'task_delayed')
+//     - title: string (optional, <= 200)
+//     - message: string (optional, <= 1000)
+//     - taskId: string (optional, <= 128)
+//     - eventId: string (optional, <= 128)
+//     - submissionId: string (optional, <= 128)
+//     - read: bool (required)
+//     - readAt: timestamp (optional)
+//     - createdAt: timestamp (optional)
+//
+// Collection: activity_logs/{logId}
+//   Document ID: auto-generated ID (immutable append-only audit log)
+//   Fields:
+//     - id: string (optional, <= 128)
+//     - actorId: string (required, 1..128, must equal request.auth.uid on create)
+//     - actorName: string (optional, <= 120)
+//     - actorRole: string (optional, 'ceo' | 'employee')
+//     - targetEmployeeId: string (optional, <= 128)
+//     - targetId: string (optional, <= 128)
+//     - targetType: string (optional, <= 60)
+//     - action: string (required, 1..100)
+//     - description: string (optional, <= 2000)
+//     - metadata: map (optional, <= 30 keys)
+//     - timestamp: timestamp (required, must equal request.time on create)
+//
+// Collection: counters/{counterId}
+//   Document ID: 'employee_id' (monotonic +1 increment by authenticated users) or CEO-only counters
+//   Fields:
+//     - value: int (required, 1..9999999)
+//     - prefix: string (optional, <= 16)
+//     - updatedAt: timestamp (optional)
+//
+// ---------------------------------------------------------------
+// Phase 2 — Internal Communication & Collaboration Collections
+// ---------------------------------------------------------------
+//
+// Collection: conversations/{conversationId}
+//   Document ID: 'dm_{uidA}_{uidB}' (sorted) or auto-generated ID for groups
+//   Fields:
+//     - type: string (required, 'direct' | 'group', immutable)
+//     - name: string (optional, <= 120)
+//     - avatarUrl: string (optional, http/https URL or empty, <= 2048)
+//     - memberIds: list<string> (required, 1..500)
+//     - adminIds: list<string> (optional, <= 100)
+//     - participants: map (optional, <= 500 keys)
+//     - lastMessage: string (optional, <= 500)
+//     - lastMessageSenderId: string (optional, <= 128)
+//     - lastMessageAt: timestamp (optional)
+//     - unreadCounts: map (optional, <= 500 keys)
+//     - createdBy: string (optional, <= 128, immutable)
+//     - createdAt: timestamp (optional, immutable)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: conversation_members/{membershipId}
+//   Document ID: '{conversationId}_{uid}' or auto-generated ID
+//   Fields:
+//     - conversationId: string (required, 1..128, immutable)
+//     - userId: string (required, 1..128, immutable)
+//     - role: string (optional, 'admin' | 'member')
+//     - joinedAt: timestamp (optional, immutable)
+//     - lastReadAt: timestamp (optional)
+//     - muted: bool (optional)
+//
+// Collection: messages/{messageId}
+//   Document ID: auto-generated ID
+//   Fields:
+//     - conversationId: string (required, 1..128, immutable)
+//     - senderId: string (required, 1..128, immutable, must equal request.auth.uid on create)
+//     - senderName: string (optional, <= 120)
+//     - senderRole: string (optional, 'ceo' | 'employee')
+//     - senderPhoto: string (optional, http/https URL or empty, <= 2048)
+//     - text: string (required, 0..10000)
+//     - attachments: list (optional, <= 20 items)
+//     - replyTo: map | null (optional, <= 10 keys)
+//     - readBy: list<string> (optional, <= 500 items)
+//     - isDeleted: bool (optional)
+//     - deletedAt: timestamp (optional)
+//     - createdAt: timestamp (required, must equal request.time on create, immutable)
+//
+// Collection: message_attachments/{attachmentId}
+//   Document ID: auto-generated ID
+//   Fields:
+//     - id: string (optional, <= 128)
+//     - conversationId: string (required, 1..128)
+//     - messageId: string (required, 1..128)
+//     - uploaderId: string (required, 1..128, must equal request.auth.uid on create)
+//     - name: string (required, 1..300)
+//     - url: string (required, http/https URL, <= 2048)
+//     - publicId: string (optional, <= 300)
+//     - mimeType: string (optional, <= 150)
+//     - size: number (optional, >= 0)
+//     - provider: string (optional, 'cloudinary' | 'firebase_storage')
+//     - uploadedAt: string | timestamp (optional, <= 60)
+//     - createdAt: timestamp (optional)
+//
+// Collection: calls/{callId}
+//   Document ID: auto-generated ID
+//   Fields:
+//     - conversationId: string (required, 1..128)
+//     - callType: string (required, 'audio' | 'video')
+//     - isGroup: bool (optional)
+//     - title: string (optional, <= 200)
+//     - callerId: string (required, 1..128, immutable, must equal request.auth.uid on create)
+//     - callerName: string (optional, <= 120)
+//     - callerPhoto: string (optional, http/https URL or empty, <= 2048)
+//     - participantIds: list<string> (required, 1..200)
+//     - activeParticipantIds: list<string> (optional, <= 200)
+//     - status: string (required, 'ringing' | 'active' | 'ended' | 'rejected' | 'missed')
+//     - offer: map | null (optional, keys: type, sdp)
+//     - answer: map | null (optional, keys: type, sdp)
+//     - startedAt: timestamp (optional, immutable)
+//     - acceptedAt: timestamp | null (optional)
+//     - endedAt: timestamp | null (optional)
+//     - endedBy: string (optional, <= 128)
+//
+// Subcollection: calls/{callId}/candidates/{candId}
+//   Document ID: auto-generated ID
+//   Fields:
+//     - role: string (required, 'caller' | 'callee')
+//     - candidate: map (required, <= 10 keys)
+//     - createdAt: timestamp (required)
+//
+// Collection: user_presence/{uid}
+//   Document ID: Firebase Auth UID
+//   Fields:
+//     - uid: string (optional, 1..128, must equal {uid})
+//     - online: bool (required)
+//     - status: string (optional, 'online' | 'away' | 'busy' | 'offline')
+//     - lastSeen: timestamp | number | null (optional)
+//     - updatedAt: timestamp (optional)
+//
+// ---------------------------------------------------------------
+// Phase 3 — Employee Salary & UPI Payment Management Collections
+// ---------------------------------------------------------------
+//
+// Collection: employee_payment_details/{uid}
+//   Document ID: Firebase Auth UID
+//   Fields:
+//     - uid: string (optional, 1..128, immutable, must equal {uid})
+//     - employeeId: string (optional, <= 64)
+//     - fullName: string (optional, <= 120)
+//     - mobile: string (optional, <= 30)
+//     - upiId: string (optional, <= 100; on owner create/update must be empty or match VPA pattern)
+//     - verified: bool (optional)
+//     - notes: string (optional, <= 2000)
+//     - updatedBy: string (optional, <= 128)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: payments/{paymentId}
+//   Document ID: auto-generated ID (immutable financial record; no delete)
+//   Fields:
+//     - employeeUid: string (required, 1..128, immutable)
+//     - employeeId: string (optional, <= 64)
+//     - employeeName: string (optional, <= 120)
+//     - employeeMobile: string (optional, <= 30)
+//     - employeeUpiId: string (optional, <= 100)
+//     - resolutionMode: string (optional, 'verified_vpa' | 'mobile_handoff' | 'psp_mapper', immutable)
+//     - amount: number (required, > 0, <= 100000000, immutable)
+//     - currency: string (required, 'INR', immutable)
+//     - paymentType: string (required, 'salary' | 'advance' | 'bonus' | 'reimbursement' | 'other', immutable)
+//     - title: string (optional, <= 200)
+//     - description: string (optional, <= 2000)
+//     - paymentDate: string (optional, <= 40)
+//     - upiApp: string (optional, <= 60)
+//     - upiRefId: string (optional, <= 128)
+//     - status: string (required, 'pending' | 'paid' | 'failed' | 'cancelled')
+//     - authorizedBy: string (required, 1..128, immutable, must equal request.auth.uid on create)
+//     - authorizedByName: string (optional, <= 120)
+//     - idempotencyKey: string (optional, <= 128)
+//     - notes: string (optional, <= 2000)
+//     - confirmedAt: timestamp | null (optional)
+//     - createdAt: timestamp (required, must equal request.time on create, immutable)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: payment_adjustments/{adjustmentId}
+//   Document ID: auto-generated ID (immutable append-only audit adjustment)
+//   Fields:
+//     - paymentId: string (required, 1..128)
+//     - employeeUid: string (required, 1..128)
+//     - employeeName: string (optional, <= 120)
+//     - adjustmentAmount: number (required, != 0, -100000000..100000000)
+//     - reason: string (required, 1..2000)
+//     - createdBy: string (required, 1..128, must equal request.auth.uid on create)
+//     - createdByName: string (optional, <= 120)
+//     - createdAt: timestamp (required, must equal request.time on create)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isCEO() {
+      return isAuthenticated() && (
+        request.auth.token.role == 'ceo' ||
+        request.auth.token.email == 'araneaden.india@gmail.com'
+      );
+    }
+
+    function isEmployee() {
+      return isAuthenticated() && request.auth.token.role == 'employee';
+    }
+
+    function isActiveUser() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') == 'active' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isDeleted', false) == false;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function onlyChangedKeys(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field].size() >= minLen && data[field].size() <= maxLen);
+    }
+
+    function isRequiredString(data, field, minLen, maxLen) {
+      return field in data &&
+        data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidOptionalUrl(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] == '' ||
+        (data[field] is string &&
+          data[field].size() <= maxLen &&
+          (data[field].matches("^https://.*") || data[field].matches("^http://.*")));
+    }
+
+    function isValidOptionalImageOrUrl(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] == '' ||
+        (data[field] is string &&
+          data[field].size() <= maxLen &&
+          (data[field].matches("^https://.*") ||
+           data[field].matches("^http://.*") ||
+           data[field].matches("^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$")));
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] == null || data[field] is timestamp;
+    }
+
+    function isOptionalTimestampOrDateStr(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] is timestamp ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalList(data, field, maxSize) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isOptionalMap(data, field, maxKeys) {
+      return !(field in data) || (data[field] is map && data[field].size() <= maxKeys);
+    }
+
+    function isAssignedInProgressTask(taskId) {
+      let taskPath = /databases/$(database)/documents/tasks/$(taskId);
+      return taskId is string &&
+        taskId.size() > 0 &&
+        taskId.size() <= 128 &&
+        exists(taskPath) &&
+        get(taskPath).data.assignedTo == request.auth.uid &&
+        get(taskPath).data.status == 'in_progress';
+    }
+
+    // Phase 2 Helper Functions
+    function isConversationMember(conversationId) {
+      let convPath = /databases/$(database)/documents/conversations/$(conversationId);
+      return isAuthenticated() &&
+        conversationId is string &&
+        conversationId.size() > 0 &&
+        conversationId.size() <= 128 &&
+        exists(convPath) &&
+        (request.auth.uid in get(convPath).data.get('memberIds', []));
+    }
+
+    function isConversationAdmin(conversationId) {
+      let convPath = /databases/$(database)/documents/conversations/$(conversationId);
+      return isAuthenticated() &&
+        conversationId is string &&
+        conversationId.size() > 0 &&
+        conversationId.size() <= 128 &&
+        exists(convPath) &&
+        (request.auth.uid in get(convPath).data.get('adminIds', []));
+    }
+
+    function isCallParticipant(callId) {
+      let callPath = /databases/$(database)/documents/calls/$(callId);
+      return isAuthenticated() &&
+        callId is string &&
+        callId.size() > 0 &&
+        callId.size() <= 128 &&
+        exists(callPath) && (
+          get(callPath).data.callerId == request.auth.uid ||
+          (request.auth.uid in get(callPath).data.get('participantIds', []))
+        );
+    }
+
+    function isValidSdpMap(data, field) {
+      return !(field in data) ||
+        data[field] == null || (
+          data[field] is map &&
+          data[field].keys().hasOnly(['type', 'sdp']) &&
+          isOptionalString(data[field], 'type', 0, 32) &&
+          isOptionalString(data[field], 'sdp', 0, 65536)
+        );
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields([
+          'uid', 'email', 'fullName', 'photoURL', 'role', 'status',
+          'isDeleted', 'employeeId', 'onboardingCompleted', 'authProviders',
+          'createdAt', 'updatedAt', 'lastLoginAt', 'createdBy'
+        ]) &&
+        data.role in ['ceo', 'employee'] &&
+        isOptionalString(data, 'uid', 1, 128) &&
+        (!( 'email' in data ) || data.email == null || isValidEmail(data.email)) &&
+        isOptionalString(data, 'fullName', 0, 120) &&
+        isValidOptionalImageOrUrl(data, 'photoURL', 1000000) &&
+        (!( 'status' in data ) || data.status in ['pending', 'active', 'rejected', 'inactive', 'suspended', 'deleted']) &&
+        isOptionalBool(data, 'isDeleted') &&
+        isOptionalString(data, 'employeeId', 0, 64) &&
+        isOptionalBool(data, 'onboardingCompleted') &&
+        isOptionalList(data, 'authProviders', 10) &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt') &&
+        isOptionalTimestamp(data, 'lastLoginAt') &&
+        isOptionalString(data, 'createdBy', 0, 128);
+    }
+
+    function isValidEmployee(data) {
+      return hasOnlyAllowedFields([
+          'uid', 'employeeId', 'email', 'fullName', 'age', 'gender', 'mobile',
+          'photoURL', 'role', 'status', 'isDeleted', 'onboardingCompleted',
+          'upiId', 'upiVerified', 'department', 'designation', 'joiningDate',
+          'address', 'emergencyContact', 'notes', 'createdAt', 'updatedAt',
+          'createdBy'
+        ]) &&
+        isOptionalString(data, 'uid', 1, 128) &&
+        isOptionalString(data, 'employeeId', 0, 64) &&
+        (!( 'email' in data ) || data.email == null || isValidEmail(data.email)) &&
+        isRequiredString(data, 'fullName', 1, 120) &&
+        (!('age' in data) || data.age == null || (data.age is number && data.age >= 16 && data.age <= 100)) &&
+        isOptionalString(data, 'gender', 0, 40) &&
+        isOptionalString(data, 'mobile', 0, 30) &&
+        isValidOptionalImageOrUrl(data, 'photoURL', 1000000) &&
+        data.role in ['ceo', 'employee'] &&
+        data.status in ['pending', 'active', 'rejected', 'inactive', 'suspended', 'deleted'] &&
+        data.isDeleted is bool &&
+        isOptionalBool(data, 'onboardingCompleted') &&
+        isOptionalString(data, 'upiId', 0, 100) &&
+        isOptionalBool(data, 'upiVerified') &&
+        isOptionalString(data, 'department', 0, 100) &&
+        isOptionalString(data, 'designation', 0, 100) &&
+        isOptionalTimestampOrDateStr(data, 'joiningDate', 40) &&
+        isOptionalString(data, 'address', 0, 500) &&
+        isOptionalString(data, 'emergencyContact', 0, 100) &&
+        isOptionalString(data, 'notes', 0, 2000) &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt') &&
+        isOptionalString(data, 'createdBy', 0, 128);
+    }
+
+    function isValidTask(data) {
+      return hasOnlyAllowedFields([
+          'id', 'taskId', 'title', 'description', 'assignedTo',
+          'assignedToName', 'assignedToEmployeeId', 'serviceCategory',
+          'priority', 'status', 'startDate', 'deadline', 'instructions', 'serviceFields',
+          'referenceAttachments', 'startedAt', 'submittedAt', 'completedAt',
+          'cancelledAt', 'latestSubmissionId', 'history',
+          'createdAt', 'updatedAt', 'createdBy', 'createdByName'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isOptionalString(data, 'taskId', 1, 128) &&
+        isRequiredString(data, 'title', 1, 200) &&
+        isOptionalString(data, 'description', 0, 5000) &&
+        isRequiredString(data, 'assignedTo', 1, 128) &&
+        isOptionalString(data, 'assignedToName', 0, 120) &&
+        isOptionalString(data, 'assignedToEmployeeId', 0, 64) &&
+        isOptionalString(data, 'serviceCategory', 0, 100) &&
+        (!( 'priority' in data ) || data.priority in ['low', 'medium', 'high', 'urgent']) &&
+        data.status in ['pending', 'in_progress', 'submitted', 'completed', 'cancelled', 'overdue'] &&
+        isOptionalString(data, 'startDate', 0, 40) &&
+        isOptionalTimestampOrDateStr(data, 'deadline', 40) &&
+        isOptionalString(data, 'instructions', 0, 5000) &&
+        isOptionalMap(data, 'serviceFields', 50) &&
+        isOptionalList(data, 'referenceAttachments', 20) &&
+        isOptionalTimestamp(data, 'startedAt') &&
+        isOptionalTimestamp(data, 'submittedAt') &&
+        isOptionalTimestamp(data, 'completedAt') &&
+        isOptionalTimestamp(data, 'cancelledAt') &&
+        isOptionalString(data, 'latestSubmissionId', 0, 128) &&
+        isOptionalList(data, 'history', 100) &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt') &&
+        isOptionalString(data, 'createdBy', 1, 128) &&
+        isOptionalString(data, 'createdByName', 0, 120);
+    }
+
+    function isValidTaskSubmission(data) {
+      return hasOnlyAllowedFields([
+          'id', 'submissionId', 'taskId', 'taskTitle', 'employeeId', 'employeeName',
+          'employeeCode', 'completedTitle', 'workDescription',
+          'deliverableLinks', 'attachments', 'notes', 'serviceFields',
+          'submittedAt', 'isLate', 'createdAt', 'updatedAt',
+          'reviewStatus', 'reviewNotes', 'reviewedAt', 'reviewedBy'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isOptionalString(data, 'submissionId', 1, 128) &&
+        isRequiredString(data, 'taskId', 1, 128) &&
+        isOptionalString(data, 'taskTitle', 0, 200) &&
+        isRequiredString(data, 'employeeId', 1, 128) &&
+        isOptionalString(data, 'employeeName', 0, 120) &&
+        isOptionalString(data, 'employeeCode', 0, 64) &&
+        isRequiredString(data, 'completedTitle', 1, 200) &&
+        isRequiredString(data, 'workDescription', 1, 10000) &&
+        isOptionalList(data, 'deliverableLinks', 20) &&
+        isOptionalList(data, 'attachments', 20) &&
+        isOptionalString(data, 'notes', 0, 2000) &&
+        isOptionalMap(data, 'serviceFields', 50) &&
+        ('submittedAt' in data && data.submittedAt is timestamp) &&
+        isOptionalBool(data, 'isLate') &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt') &&
+        (!( 'reviewStatus' in data ) || data.reviewStatus in ['pending', 'approved', 'revision_requested', 'rejected']) &&
+        isOptionalString(data, 'reviewNotes', 0, 2000) &&
+        isOptionalTimestamp(data, 'reviewedAt') &&
+        isOptionalString(data, 'reviewedBy', 0, 128);
+    }
+
+    function isValidEvent(data) {
+      return hasOnlyAllowedFields([
+          'id', 'title', 'description', 'date', 'startTime', 'endTime',
+          'location', 'venueOrLink', 'posterUrl', 'locationName', 'address',
+          'latitude', 'longitude', 'meetingLink', 'eventType', 'audienceType',
+          'targetEmployeeIds', 'status', 'createdAt', 'updatedAt', 'createdBy'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isRequiredString(data, 'title', 1, 200) &&
+        isOptionalString(data, 'description', 0, 5000) &&
+        isOptionalTimestampOrDateStr(data, 'date', 40) &&
+        isOptionalString(data, 'startTime', 0, 40) &&
+        isOptionalString(data, 'endTime', 0, 40) &&
+        isOptionalString(data, 'location', 0, 300) &&
+        isOptionalString(data, 'venueOrLink', 0, 2048) &&
+        isValidOptionalImageOrUrl(data, 'posterUrl', 1000000) &&
+        isOptionalString(data, 'locationName', 0, 300) &&
+        isOptionalString(data, 'address', 0, 500) &&
+        (!('latitude' in data) || data.latitude == null || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+        (!('longitude' in data) || data.longitude == null || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
+        isValidOptionalUrl(data, 'meetingLink', 2048) &&
+        isOptionalString(data, 'eventType', 0, 60) &&
+        data.audienceType in ['all', 'selected', 'specific'] &&
+        isOptionalList(data, 'targetEmployeeIds', 500) &&
+        (!( 'status' in data ) || data.status in ['scheduled', 'cancelled', 'completed']) &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt') &&
+        isOptionalString(data, 'createdBy', 0, 128);
+    }
+
+    function isValidNotification(data) {
+      return hasOnlyAllowedFields([
+          'id', 'recipientId', 'recipientRole', 'senderId', 'senderName',
+          'type', 'title', 'message', 'taskId', 'eventId', 'submissionId',
+          'read', 'readAt', 'createdAt'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isOptionalString(data, 'recipientId', 0, 128) &&
+        (!( 'recipientRole' in data ) || data.recipientRole in ['ceo', 'employee']) &&
+        isOptionalString(data, 'senderId', 0, 128) &&
+        isOptionalString(data, 'senderName', 0, 120) &&
+        isRequiredString(data, 'type', 1, 80) &&
+        isOptionalString(data, 'title', 0, 200) &&
+        isOptionalString(data, 'message', 0, 1000) &&
+        isOptionalString(data, 'taskId', 0, 128) &&
+        isOptionalString(data, 'eventId', 0, 128) &&
+        isOptionalString(data, 'submissionId', 0, 128) &&
+        ('read' in data && data.read is bool) &&
+        isOptionalTimestamp(data, 'readAt') &&
+        isOptionalTimestamp(data, 'createdAt');
+    }
+
+    function isValidActivityLog(data) {
+      return hasOnlyAllowedFields([
+          'id', 'actorId', 'actorName', 'actorRole', 'targetEmployeeId',
+          'targetId', 'targetType', 'action', 'description', 'metadata', 'timestamp'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isRequiredString(data, 'actorId', 1, 128) &&
+        isOptionalString(data, 'actorName', 0, 120) &&
+        (!( 'actorRole' in data ) || data.actorRole in ['ceo', 'employee']) &&
+        isOptionalString(data, 'targetEmployeeId', 0, 128) &&
+        isOptionalString(data, 'targetId', 0, 128) &&
+        isOptionalString(data, 'targetType', 0, 60) &&
+        isRequiredString(data, 'action', 1, 100) &&
+        isOptionalString(data, 'description', 0, 2000) &&
+        isOptionalMap(data, 'metadata', 30) &&
+        ('timestamp' in data && data.timestamp is timestamp);
+    }
+
+    function isValidCounter(data) {
+      return hasOnlyAllowedFields(['value', 'prefix', 'updatedAt']) &&
+        ('value' in data && data.value is int && data.value >= 1 && data.value <= 9999999) &&
+        isOptionalString(data, 'prefix', 0, 16) &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    // Phase 2 Domain Validators (Used in BOTH create and update)
+    function isValidConversation(data) {
+      return hasOnlyAllowedFields([
+          'type', 'name', 'avatarUrl', 'memberIds', 'adminIds', 'participants',
+          'lastMessage', 'lastMessageSenderId', 'lastMessageAt', 'unreadCounts',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.type in ['direct', 'group'] &&
+        isOptionalString(data, 'name', 0, 120) &&
+        isValidOptionalUrl(data, 'avatarUrl', 2048) &&
+        ('memberIds' in data && data.memberIds is list && data.memberIds.size() >= 1 && data.memberIds.size() <= 500) &&
+        isOptionalList(data, 'adminIds', 100) &&
+        isOptionalMap(data, 'participants', 500) &&
+        isOptionalString(data, 'lastMessage', 0, 500) &&
+        isOptionalString(data, 'lastMessageSenderId', 0, 128) &&
+        isOptionalTimestamp(data, 'lastMessageAt') &&
+        isOptionalMap(data, 'unreadCounts', 500) &&
+        isOptionalString(data, 'createdBy', 0, 128) &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidConversationMember(data) {
+      return hasOnlyAllowedFields([
+          'conversationId', 'userId', 'role', 'joinedAt', 'lastReadAt', 'muted'
+        ]) &&
+        isRequiredString(data, 'conversationId', 1, 128) &&
+        isRequiredString(data, 'userId', 1, 128) &&
+        (!('role' in data) || data.role in ['admin', 'member']) &&
+        isOptionalTimestamp(data, 'joinedAt') &&
+        isOptionalTimestamp(data, 'lastReadAt') &&
+        isOptionalBool(data, 'muted');
+    }
+
+    function isValidMessage(data) {
+      return hasOnlyAllowedFields([
+          'conversationId', 'senderId', 'senderName', 'senderRole', 'senderPhoto',
+          'text', 'attachments', 'replyTo', 'readBy', 'isDeleted', 'deletedAt', 'createdAt'
+        ]) &&
+        isRequiredString(data, 'conversationId', 1, 128) &&
+        isRequiredString(data, 'senderId', 1, 128) &&
+        isOptionalString(data, 'senderName', 0, 120) &&
+        (!('senderRole' in data) || data.senderRole in ['ceo', 'employee']) &&
+        isValidOptionalUrl(data, 'senderPhoto', 2048) &&
+        isRequiredString(data, 'text', 0, 10000) &&
+        isOptionalList(data, 'attachments', 20) &&
+        (!( 'replyTo' in data ) || data.replyTo == null || (data.replyTo is map && data.replyTo.size() <= 10)) &&
+        isOptionalList(data, 'readBy', 500) &&
+        isOptionalBool(data, 'isDeleted') &&
+        isOptionalTimestamp(data, 'deletedAt') &&
+        ('createdAt' in data && data.createdAt is timestamp);
+    }
+
+    function isValidMessageAttachment(data) {
+      return hasOnlyAllowedFields([
+          'id', 'conversationId', 'messageId', 'uploaderId', 'name', 'url',
+          'publicId', 'mimeType', 'size', 'provider', 'uploadedAt', 'createdAt'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isRequiredString(data, 'conversationId', 1, 128) &&
+        isRequiredString(data, 'messageId', 1, 128) &&
+        isRequiredString(data, 'uploaderId', 1, 128) &&
+        isRequiredString(data, 'name', 1, 300) &&
+        isRequiredString(data, 'url', 1, 2048) &&
+        (data.url.matches("^https://.*") || data.url.matches("^http://.*")) &&
+        isOptionalString(data, 'publicId', 0, 300) &&
+        isOptionalString(data, 'mimeType', 0, 150) &&
+        (!('size' in data) || (data.size is number && data.size >= 0 && data.size <= 1073741824)) &&
+        (!('provider' in data) || data.provider in ['cloudinary', 'firebase_storage']) &&
+        isOptionalTimestampOrDateStr(data, 'uploadedAt', 60) &&
+        isOptionalTimestamp(data, 'createdAt');
+    }
+
+    function isValidCall(data) {
+      return hasOnlyAllowedFields([
+          'conversationId', 'callType', 'isGroup', 'title', 'callerId', 'callerName',
+          'callerPhoto', 'participantIds', 'activeParticipantIds', 'status',
+          'offer', 'answer', 'startedAt', 'acceptedAt', 'endedAt', 'endedBy'
+        ]) &&
+        isRequiredString(data, 'conversationId', 1, 128) &&
+        data.callType in ['audio', 'video'] &&
+        isOptionalBool(data, 'isGroup') &&
+        isOptionalString(data, 'title', 0, 200) &&
+        isRequiredString(data, 'callerId', 1, 128) &&
+        isOptionalString(data, 'callerName', 0, 120) &&
+        isValidOptionalUrl(data, 'callerPhoto', 2048) &&
+        ('participantIds' in data && data.participantIds is list && data.participantIds.size() >= 1 && data.participantIds.size() <= 200) &&
+        isOptionalList(data, 'activeParticipantIds', 200) &&
+        data.status in ['ringing', 'active', 'ended', 'rejected', 'missed'] &&
+        isValidSdpMap(data, 'offer') &&
+        isValidSdpMap(data, 'answer') &&
+        isOptionalTimestamp(data, 'startedAt') &&
+        isOptionalTimestamp(data, 'acceptedAt') &&
+        isOptionalTimestamp(data, 'endedAt') &&
+        isOptionalString(data, 'endedBy', 0, 128);
+    }
+
+    function isValidIceCandidate(data) {
+      return hasOnlyAllowedFields(['role', 'candidate', 'createdAt']) &&
+        data.role in ['caller', 'callee'] &&
+        ('candidate' in data && data.candidate is map && data.candidate.size() <= 10) &&
+        ('createdAt' in data && data.createdAt is timestamp);
+    }
+
+    function isValidUserPresence(data) {
+      return hasOnlyAllowedFields(['uid', 'online', 'status', 'lastSeen', 'updatedAt']) &&
+        isOptionalString(data, 'uid', 1, 128) &&
+        ('online' in data && data.online is bool) &&
+        (!('status' in data) || data.status in ['online', 'away', 'busy', 'offline']) &&
+        (!('lastSeen' in data) || data.lastSeen == null || data.lastSeen is timestamp || data.lastSeen is number) &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    // Phase 3 Domain Validators (Used in BOTH create and update)
+    function isValidEmployeePaymentDetails(data, uid) {
+      return hasOnlyAllowedFields([
+          'uid', 'employeeId', 'fullName', 'mobile', 'upiId', 'verified',
+          'notes', 'updatedBy', 'updatedAt'
+        ]) &&
+        (!('uid' in data) || data.uid == uid) &&
+        isOptionalString(data, 'employeeId', 0, 64) &&
+        isOptionalString(data, 'fullName', 0, 120) &&
+        isOptionalString(data, 'mobile', 0, 30) &&
+        isOptionalString(data, 'upiId', 0, 100) &&
+        isOptionalBool(data, 'verified') &&
+        isOptionalString(data, 'notes', 0, 2000) &&
+        isOptionalString(data, 'updatedBy', 0, 128) &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidPayment(data) {
+      return hasOnlyAllowedFields([
+          'employeeUid', 'employeeId', 'employeeName', 'employeeMobile',
+          'employeeUpiId', 'resolutionMode', 'amount', 'currency', 'paymentType', 'title',
+          'description', 'paymentDate', 'upiApp', 'upiRefId', 'status',
+          'authorizedBy', 'authorizedByName', 'idempotencyKey', 'notes',
+          'confirmedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isRequiredString(data, 'employeeUid', 1, 128) &&
+        isOptionalString(data, 'employeeId', 0, 64) &&
+        isOptionalString(data, 'employeeName', 0, 120) &&
+        isOptionalString(data, 'employeeMobile', 0, 30) &&
+        isOptionalString(data, 'employeeUpiId', 0, 100) &&
+        (!('resolutionMode' in data) || data.resolutionMode in ['verified_vpa', 'mobile_handoff', 'psp_mapper']) &&
+        ('amount' in data && data.amount is number && data.amount > 0 && data.amount <= 100000000) &&
+        ('currency' in data && data.currency == 'INR') &&
+        ('paymentType' in data && data.paymentType in ['salary', 'advance', 'bonus', 'reimbursement', 'other']) &&
+        isOptionalString(data, 'title', 0, 200) &&
+        isOptionalString(data, 'description', 0, 2000) &&
+        isOptionalString(data, 'paymentDate', 0, 40) &&
+        isOptionalString(data, 'upiApp', 0, 60) &&
+        isOptionalString(data, 'upiRefId', 0, 128) &&
+        ('status' in data && data.status in ['pending', 'paid', 'failed', 'cancelled']) &&
+        isRequiredString(data, 'authorizedBy', 1, 128) &&
+        isOptionalString(data, 'authorizedByName', 0, 120) &&
+        isOptionalString(data, 'idempotencyKey', 0, 128) &&
+        isOptionalString(data, 'notes', 0, 2000) &&
+        isOptionalTimestamp(data, 'confirmedAt') &&
+        ('createdAt' in data && data.createdAt is timestamp) &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidPaymentAdjustment(data) {
+      return hasOnlyAllowedFields([
+          'paymentId', 'employeeUid', 'employeeName', 'adjustmentAmount',
+          'reason', 'createdBy', 'createdByName', 'createdAt'
+        ]) &&
+        isRequiredString(data, 'paymentId', 1, 128) &&
+        isRequiredString(data, 'employeeUid', 1, 128) &&
+        isOptionalString(data, 'employeeName', 0, 120) &&
+        ('adjustmentAmount' in data &&
+          data.adjustmentAmount is number &&
+          data.adjustmentAmount != 0 &&
+          data.adjustmentAmount >= -100000000 &&
+          data.adjustmentAmount <= 100000000) &&
+        isRequiredString(data, 'reason', 1, 2000) &&
+        isRequiredString(data, 'createdBy', 1, 128) &&
+        isOptionalString(data, 'createdByName', 0, 120) &&
+        ('createdAt' in data && data.createdAt is timestamp);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. users/{uid}
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isCEO() || isActiveUser();
+
+      allow create: if isValidUser(request.resource.data) && (
+        isCEO() || (
+          isOwner(uid) &&
+          request.resource.data.role == 'employee' &&
+          (!('uid' in request.resource.data) || request.resource.data.uid == uid) &&
+          ('status' in request.resource.data && request.resource.data.status == 'pending') &&
+          (!('isDeleted' in request.resource.data) || request.resource.data.isDeleted == false)
+        )
+      );
+
+      allow update: if isValidUser(request.resource.data) && (
+        isCEO() || (
+          isOwner(uid) &&
+          onlyChangedKeys([
+            'fullName', 'photoURL', 'onboardingCompleted',
+            'updatedAt', 'lastLoginAt', 'authProviders'
+          ]) &&
+          areImmutableFieldsUnchanged([
+            'role', 'status', 'isDeleted', 'employeeId', 'email',
+            'uid', 'createdAt', 'createdBy'
+          ]) &&
+          request.resource.data.role == resource.data.role
+        )
+      );
+
+      allow delete: if isCEO();
+    }
+
+    // 2. employees/{uid}
+    match /employees/{uid} {
+      allow read: if isOwner(uid) || isCEO();
+
+      allow create: if isValidEmployee(request.resource.data) && (
+        isCEO() || (
+          isOwner(uid) &&
+          hasRequiredFields([
+            'role', 'status', 'isDeleted', 'fullName', 'age', 'gender', 'mobile'
+          ]) &&
+          (request.resource.data.age is number && request.resource.data.age >= 16 && request.resource.data.age <= 100) &&
+          isRequiredString(request.resource.data, 'gender', 1, 40) &&
+          isRequiredString(request.resource.data, 'mobile', 5, 30) &&
+          request.resource.data.role == 'employee' &&
+          request.resource.data.status == 'pending' &&
+          request.resource.data.isDeleted == false &&
+          (!('uid' in request.resource.data) || request.resource.data.uid == uid)
+        )
+      );
+
+      allow update: if isValidEmployee(request.resource.data) && (
+        isCEO() || (
+          isOwner(uid) &&
+          onlyChangedKeys([
+            'fullName', 'age', 'gender', 'mobile',
+            'photoURL', 'onboardingCompleted', 'upiId', 'upiVerified', 'updatedAt'
+          ]) &&
+          areImmutableFieldsUnchanged([
+            'role', 'employeeId', 'status', 'isDeleted',
+            'email', 'createdAt', 'createdBy', 'uid'
+          ]) &&
+          request.resource.data.role == resource.data.role
+        )
+      );
+
+      allow delete: if isCEO();
+    }
+
+    // 3. tasks/{taskId}
+    match /tasks/{taskId} {
+      allow read: if isCEO() || (isAuthenticated() && resource.data.assignedTo == request.auth.uid);
+
+      allow create: if isCEO() &&
+        isValidTask(request.resource.data) &&
+        hasRequiredFields(['title', 'assignedTo', 'status', 'createdAt', 'createdBy']);
+
+      allow update: if isValidTask(request.resource.data) && (
+        isCEO() || (
+          isActiveUser() &&
+          resource.data.assignedTo == request.auth.uid &&
+          areImmutableFieldsUnchanged([
+            'id', 'taskId', 'title', 'description', 'assignedTo',
+            'assignedToName', 'assignedToEmployeeId', 'serviceCategory',
+            'priority', 'startDate', 'deadline', 'instructions', 'serviceFields',
+            'referenceAttachments', 'createdAt', 'createdBy', 'createdByName',
+            'cancelledAt', 'completedAt'
+          ]) && (
+            // Transition: pending -> in_progress (start task)
+            (
+              resource.data.status == 'pending' &&
+              request.resource.data.status == 'in_progress' &&
+              request.resource.data.startedAt == request.time &&
+              onlyChangedKeys(['status', 'startedAt', 'updatedAt', 'history'])
+            ) ||
+            // Transition: in_progress -> submitted (submit task)
+            (
+              resource.data.status == 'in_progress' &&
+              request.resource.data.status == 'submitted' &&
+              request.resource.data.submittedAt == request.time &&
+              onlyChangedKeys(['status', 'submittedAt', 'latestSubmissionId', 'updatedAt', 'history'])
+            )
+          )
+        )
+      );
+
+      allow delete: if isCEO();
+    }
+
+    // 4. task_submissions/{submissionId}
+    match /task_submissions/{submissionId} {
+      allow read: if isCEO() || (isAuthenticated() && resource.data.employeeId == request.auth.uid);
+
+      allow create: if isActiveUser() &&
+        isValidTaskSubmission(request.resource.data) &&
+        request.resource.data.employeeId == request.auth.uid &&
+        request.resource.data.submittedAt == request.time &&
+        isAssignedInProgressTask(request.resource.data.taskId);
+
+      allow update: if isCEO() && isValidTaskSubmission(request.resource.data);
+
+      allow delete: if isCEO();
+    }
+
+    // 5. events/{eventId}
+    match /events/{eventId} {
+      allow read: if isCEO() || (
+        isActiveUser() && (
+          resource.data.audienceType == 'all' ||
+          (resource.data.targetEmployeeIds is list && request.auth.uid in resource.data.targetEmployeeIds)
+        )
+      );
+
+      allow create: if isCEO() &&
+        isValidEvent(request.resource.data) &&
+        hasRequiredFields(['title', 'audienceType']);
+
+      allow update: if isCEO() && isValidEvent(request.resource.data);
+
+      allow delete: if isCEO();
+    }
+
+    // 6. notifications/{notificationId}
+    match /notifications/{notificationId} {
+      allow read: if isCEO() || (isAuthenticated() && resource.data.recipientId == request.auth.uid);
+
+      allow create: if isValidNotification(request.resource.data) && (
+        isCEO() || (
+          isAuthenticated() &&
+          request.resource.data.recipientRole == 'ceo' &&
+          (
+            request.resource.data.type == 'employee_joined' ||
+            (isActiveUser() && request.resource.data.type in ['task_started', 'task_submitted', 'task_delayed'])
+          ) &&
+          request.resource.data.read == false &&
+          (!('senderId' in request.resource.data) || request.resource.data.senderId == request.auth.uid)
+        )
+      );
+
+      allow update: if isValidNotification(request.resource.data) &&
+        onlyChangedKeys(['read', 'readAt']) && (
+          (isAuthenticated() && resource.data.recipientId == request.auth.uid) ||
+          (isCEO() && resource.data.recipientRole == 'ceo')
+        );
+
+      allow delete: if isCEO();
+    }
+
+    // 7. activity_logs/{logId} (immutable append-only audit log)
+    match /activity_logs/{logId} {
+      allow read: if isCEO() || (
+        isAuthenticated() && (
+          resource.data.actorId == request.auth.uid ||
+          resource.data.targetEmployeeId == request.auth.uid
+        )
+      );
+
+      allow create: if isAuthenticated() &&
+        isValidActivityLog(request.resource.data) &&
+        request.resource.data.actorId == request.auth.uid &&
+        request.resource.data.timestamp == request.time;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // 8. counters/{counterId}
+    match /counters/employee_id {
+      allow read: if isAuthenticated();
+
+      allow create: if isValidCounter(request.resource.data) && (
+        isCEO() || (isAuthenticated() && request.resource.data.value == 1)
+      );
+
+      allow update: if isValidCounter(request.resource.data) && (
+        isCEO() || (
+          isAuthenticated() &&
+          onlyChangedKeys(['value', 'updatedAt']) &&
+          request.resource.data.value == resource.data.value + 1
+        )
+      );
+
+      allow delete: if false;
+    }
+
+    match /counters/{counterId} {
+      allow read: if isCEO() && counterId != 'employee_id';
+      allow create, update: if isCEO() && counterId != 'employee_id' && isValidCounter(request.resource.data);
+      allow delete: if isCEO() && counterId != 'employee_id';
+    }
+
+    // ===============================================================
+    // Phase 2 — Internal Communication & Collaboration Rules
+    // ===============================================================
+
+    // 9. conversations/{conversationId}
+    match /conversations/{conversationId} {
+      allow get: if isCEO() || (
+        isAuthenticated() && (
+          (resource == null && conversationId.matches('^dm_.*' + request.auth.uid + '.*$')) ||
+          (resource != null && request.auth.uid in resource.data.memberIds)
+        )
+      );
+      allow list: if isCEO() || (
+        isAuthenticated() && request.auth.uid in resource.data.memberIds
+      );
+
+      allow create: if isValidConversation(request.resource.data) && (
+        isCEO() || (
+          isActiveUser() &&
+          request.auth.uid in request.resource.data.memberIds &&
+          (!('createdBy' in request.resource.data) || request.resource.data.createdBy == request.auth.uid)
+        )
+      );
+
+      allow update: if isValidConversation(request.resource.data) && (
+        isCEO() || (
+          isAuthenticated() &&
+          areImmutableFieldsUnchanged(['type', 'createdBy', 'createdAt']) && (
+            // Any conversation member updating preview / read counts
+            (
+              request.auth.uid in resource.data.memberIds &&
+              onlyChangedKeys(['lastMessage', 'lastMessageAt', 'lastMessageSenderId', 'unreadCounts', 'updatedAt'])
+            ) ||
+            // Group admin updating group metadata / membership
+            (
+              request.auth.uid in resource.data.get('adminIds', []) &&
+              onlyChangedKeys(['name', 'avatarUrl', 'memberIds', 'adminIds', 'participants', 'updatedAt'])
+            )
+          )
+        )
+      );
+
+      allow delete: if isCEO() || (
+        isAuthenticated() &&
+        resource.data.type == 'group' &&
+        request.auth.uid in resource.data.get('adminIds', [])
+      );
+    }
+
+    // 10. conversation_members/{membershipId}
+    match /conversation_members/{membershipId} {
+      allow read: if isCEO() || (
+        isAuthenticated() && (
+          resource.data.userId == request.auth.uid ||
+          isConversationMember(resource.data.conversationId)
+        )
+      );
+
+      allow create: if isValidConversationMember(request.resource.data) && (
+        isCEO() ||
+        isConversationAdmin(request.resource.data.conversationId) || (
+          isAuthenticated() &&
+          request.resource.data.userId == request.auth.uid &&
+          hasOnlyAllowedFields(['conversationId', 'userId', 'lastReadAt', 'muted']) &&
+          isConversationMember(request.resource.data.conversationId)
+        )
+      );
+
+      allow update: if isValidConversationMember(request.resource.data) &&
+        areImmutableFieldsUnchanged(['conversationId', 'userId', 'joinedAt']) && (
+          isCEO() ||
+          isConversationAdmin(resource.data.conversationId) || (
+            isAuthenticated() &&
+            resource.data.userId == request.auth.uid &&
+            onlyChangedKeys(['lastReadAt', 'muted'])
+          )
+        );
+
+      allow delete: if isCEO() ||
+        isConversationAdmin(resource.data.conversationId);
+    }
+
+    // 11. messages/{messageId}
+    match /messages/{messageId} {
+      allow read: if isCEO() || isConversationMember(resource.data.conversationId);
+
+      allow create: if isAuthenticated() &&
+        isValidMessage(request.resource.data) &&
+        request.resource.data.senderId == request.auth.uid &&
+        request.resource.data.createdAt == request.time && (
+          isCEO() || (isActiveUser() && isConversationMember(request.resource.data.conversationId))
+        );
+
+      allow update: if isValidMessage(request.resource.data) && (
+        isCEO() || (
+          isAuthenticated() &&
+          areImmutableFieldsUnchanged([
+            'conversationId', 'senderId', 'senderName', 'senderRole',
+            'senderPhoto', 'replyTo', 'createdAt'
+          ]) && (
+            // Sender soft-deleting their own message
+            (
+              resource.data.senderId == request.auth.uid &&
+              onlyChangedKeys(['isDeleted', 'deletedAt', 'text', 'attachments']) &&
+              request.resource.data.isDeleted == true &&
+              request.resource.data.text == '' &&
+              (!('attachments' in request.resource.data) || request.resource.data.attachments.size() == 0)
+            ) ||
+            // Conversation member marking read receipt
+            (
+              isConversationMember(resource.data.conversationId) &&
+              onlyChangedKeys(['readBy'])
+            )
+          )
+        )
+      );
+
+      allow delete: if isCEO();
+    }
+
+    // 12. message_attachments/{attachmentId}
+    match /message_attachments/{attachmentId} {
+      allow read: if isCEO() || isConversationMember(resource.data.conversationId);
+
+      allow create: if isAuthenticated() &&
+        isValidMessageAttachment(request.resource.data) &&
+        request.resource.data.uploaderId == request.auth.uid && (
+          isCEO() || isConversationMember(request.resource.data.conversationId)
+        );
+
+      allow update, delete: if isCEO();
+    }
+
+    // 13. calls/{callId} & subcollection candidates/{candId}
+    match /calls/{callId} {
+      allow read: if isCEO() || (
+        isAuthenticated() && (
+          resource.data.callerId == request.auth.uid ||
+          request.auth.uid in resource.data.participantIds
+        )
+      );
+
+      allow create: if isAuthenticated() &&
+        isValidCall(request.resource.data) &&
+        request.resource.data.callerId == request.auth.uid &&
+        request.auth.uid in request.resource.data.participantIds;
+
+      allow update: if isValidCall(request.resource.data) &&
+        areImmutableFieldsUnchanged(['conversationId', 'callType', 'isGroup', 'callerId', 'startedAt']) && (
+          isCEO() || (
+            isAuthenticated() && (
+              resource.data.callerId == request.auth.uid ||
+              request.auth.uid in resource.data.participantIds
+            ) &&
+            onlyChangedKeys([
+              'status', 'acceptedAt', 'endedAt', 'endedBy',
+              'offer', 'answer', 'activeParticipantIds'
+            ])
+          )
+        );
+
+      allow delete: if isCEO() || (
+        isAuthenticated() && resource.data.callerId == request.auth.uid
+      );
+
+      match /candidates/{candId} {
+        allow read: if isCEO() || isCallParticipant(callId);
+
+        allow create: if isValidIceCandidate(request.resource.data) && (
+          isCEO() || isCallParticipant(callId)
+        );
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 14. user_presence/{uid}
+    match /user_presence/{uid} {
+      allow read: if isAuthenticated();
+
+      allow create, update: if isValidUserPresence(request.resource.data) &&
+        (!('uid' in request.resource.data) || request.resource.data.uid == uid) && (
+          isOwner(uid) || isCEO()
+        );
+
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // Phase 3 — Employee Salary & UPI Payment Management Rules
+    // ===============================================================
+
+    // 15. employee_payment_details/{uid}
+    match /employee_payment_details/{uid} {
+      allow read: if isCEO() || isOwner(uid);
+
+      allow create: if isValidEmployeePaymentDetails(request.resource.data, uid) &&
+        (!('uid' in request.resource.data) || request.resource.data.uid == uid) && (
+          isCEO() || (
+            isOwner(uid) &&
+            (!('upiId' in request.resource.data) ||
+              request.resource.data.upiId == '' ||
+              (request.resource.data.upiId is string &&
+                request.resource.data.upiId.matches('^[a-zA-Z0-9._\\-]{2,256}@[a-zA-Z]{2,64}$')))
+          )
+        );
+
+      allow update: if isValidEmployeePaymentDetails(request.resource.data, uid) &&
+        (!('uid' in request.resource.data) || request.resource.data.uid == uid) &&
+        (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid) && (
+          isCEO() || (
+            isOwner(uid) &&
+            (!('upiId' in request.resource.data) ||
+              request.resource.data.upiId == '' ||
+              (request.resource.data.upiId is string &&
+                request.resource.data.upiId.matches('^[a-zA-Z0-9._\\-]{2,256}@[a-zA-Z]{2,64}$')))
+          )
+        );
+
+      allow delete: if isCEO();
+    }
+
+    // 16. payments/{paymentId} (immutable financial records; no delete)
+    match /payments/{paymentId} {
+      allow read: if isCEO() || (
+        isAuthenticated() && resource.data.employeeUid == request.auth.uid
+      );
+
+      allow create: if isCEO() &&
+        isValidPayment(request.resource.data) &&
+        request.resource.data.authorizedBy == request.auth.uid &&
+        request.resource.data.createdAt == request.time;
+
+      allow update: if isCEO() &&
+        isValidPayment(request.resource.data) &&
+        areImmutableFieldsUnchanged([
+          'employeeUid', 'resolutionMode', 'amount', 'currency', 'paymentType', 'authorizedBy', 'createdAt'
+        ]) &&
+        onlyChangedKeys([
+          'status', 'upiApp', 'upiRefId', 'confirmedAt', 'updatedAt', 'notes'
+        ]) && (
+          // Allow status confirmation: pending -> paid | failed | cancelled (or keeping pending)
+          (
+            resource.data.status == 'pending' &&
+            request.resource.data.status in ['pending', 'paid', 'failed', 'cancelled']
+          ) ||
+          // Otherwise status cannot change (e.g., paid can never revert to pending; use payment_adjustments)
+          (request.resource.data.status == resource.data.status)
+        );
+
+      allow delete: if false;
+    }
+
+    // 17. payment_adjustments/{adjustmentId} (immutable append-only audit adjustments)
+    match /payment_adjustments/{adjustmentId} {
+      allow read: if isCEO() || (
+        isAuthenticated() && resource.data.employeeUid == request.auth.uid
+      );
+
+      allow create: if isCEO() &&
+        isValidPaymentAdjustment(request.resource.data) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

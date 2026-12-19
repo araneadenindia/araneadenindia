@@ -205,29 +205,17 @@ export const ClienteleSection: React.FC<ClienteleSectionProps> = ({
       <div className={styles.marqueeWrapper}>
         <div className={styles.track}>
           {repeatedLogos.map((logo, index) => {
-            const indexNumber = String((index % (clientList.length || 1)) + 1).padStart(2, '0');
             const cardContent = (
               <div
                 className={styles.clientCard}
                 title={logo.name}
               >
-                {/* Red hairline accent on card top */}
-                <div className={styles.cardAccentLine} aria-hidden="true" />
-
-                {/* Red architectural index marker */}
-                <span className={styles.cardIndex} aria-hidden="true">
-                  {indexNumber}
-                </span>
-
                 <img
                   src={logo.src}
                   alt={logo.name}
                   className={styles.clientLogoImg}
                   loading="lazy"
                 />
-
-                {/* Subtle red corner tick */}
-                <span className={styles.cardCornerTick} aria-hidden="true" />
               </div>
             );
 
@@ -238,7 +226,8 @@ export const ClienteleSection: React.FC<ClienteleSectionProps> = ({
                   href={logo.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+                  aria-label={logo.name}
+                  className={styles.clientLink}
                 >
                   {cardContent}
                 </a>

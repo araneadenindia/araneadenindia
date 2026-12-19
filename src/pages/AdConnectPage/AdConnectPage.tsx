@@ -7,7 +7,7 @@ const APK_DOWNLOAD_URL =
   'https://github.com/araneadenindia/araneadenindia/releases/download/ad-connect-v1.0.0/Aranea-Den-Connect-v1.0.0.apk';
 
 const APK_VERSION = 'v1.0.0';
-const APK_SIZE = '103.6 MB';
+const APK_SIZE = '103.4 MB';
 
 export const AdConnectPage: React.FC = () => {
   return (
@@ -17,7 +17,7 @@ export const AdConnectPage: React.FC = () => {
 
       <main className={styles.card}>
         <img
-          src="/ad-connect-icon.png"
+          src="/ad-connect-icon.png?v=2"
           alt="Aranea Den Connect app icon"
           className={styles.appIcon}
           width={96}

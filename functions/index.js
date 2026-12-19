@@ -2,13 +2,15 @@
 
 const crypto = require('crypto');
 const admin = require('firebase-admin');
+const { getFirestore } = require('firebase-admin/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { defineSecret, defineString } = require('firebase-functions/params');
 
 admin.initializeApp();
-const db = admin.firestore();
+// IMPORTANT: This project uses the named Firestore database `default` (NOT `(default)`).
+const db = getFirestore('default');
 const auth = admin.auth();
 
 const CLOUDINARY_CLOUD_NAME = defineString('CLOUDINARY_CLOUD_NAME', { default: '' });
@@ -319,7 +321,7 @@ exports.getCloudinaryUploadSignature = onCall(
  * Automatically notifies CEOs when a task submission is created.
  */
 exports.onTaskSubmissionCreated = onDocumentCreated(
-  { document: 'task_submissions/{submissionId}', region: 'asia-south1' },
+  { document: 'task_submissions/{submissionId}', database: 'default', region: 'asia-south1' },
   async (event) => {
     const snap = event.data;
     if (!snap) return;
@@ -342,35 +344,122 @@ exports.onTaskSubmissionCreated = onDocumentCreated(
 /* ───────────────────── PHASE 4: AUTOMATION & PUSH TRIGGERS ───────────────────── */
 
 const DEFAULT_REMINDER_MINUTES = [
-  { key: '24h', minutesBefore: 24 * 60, label: '24 hours remaining' },
-  { key: '3h', minutesBefore: 3 * 60, label: '3 hours remaining' },
-  { key: '1h', minutesBefore: 60, label: '1 hour remaining' },
-  { key: 'due', minutesBefore: 0, label: 'Deadline reached' },
+  { key: '24h', minutesBefore: 24 * 60, label: '24 hours remaining', channel: 'aranea_connect_tasks' },
+  { key: '3h', minutesBefore: 3 * 60, label: '3 hours remaining', channel: 'aranea_connect_tasks' },
+  { key: '1h', minutesBefore: 60, label: '1 hour remaining', channel: 'aranea_connect_deadlines' },
+  { key: '30m', minutesBefore: 30, label: '30 minutes remaining', channel: 'aranea_connect_deadlines' },
+  { key: '10m', minutesBefore: 10, label: '10 minutes remaining', channel: 'aranea_connect_deadlines' },
+  { key: 'due', minutesBefore: 0, label: 'Deadline reached', channel: 'aranea_connect_deadlines' },
 ];
 
-async function sendFcmToUser(uid, title, body, data = {}) {
+async function collectUserTokens(uid) {
+  const tokens = new Set();
+  const userSnap = await db.collection('users').doc(uid).get();
+  if (userSnap.exists) {
+    const arr = userSnap.data()?.fcmTokens;
+    if (Array.isArray(arr)) {
+      for (const t of arr) {
+        if (typeof t === 'string' && t.length >= 10) tokens.add(t);
+      }
+    }
+  }
+  const devSnap = await db.collection('users').doc(uid).collection('devices').get();
+  for (const d of devSnap.docs) {
+    const t = d.data()?.token;
+    if (typeof t === 'string' && t.length >= 10) tokens.add(t);
+  }
+  return Array.from(tokens);
+}
+
+async function pruneInvalidTokens(uid, tokens, responses) {
+  const bad = [];
+  responses.forEach((res, idx) => {
+    const code = res.error?.code || '';
+    if (
+      !res.success &&
+      (code === 'messaging/registration-token-not-registered' ||
+        code === 'messaging/invalid-registration-token')
+    ) {
+      bad.push(tokens[idx]);
+    }
+  });
+  if (bad.length === 0) return;
   try {
-    const userSnap = await db.collection('users').doc(uid).get();
-    if (!userSnap.exists) return;
-    const tokens = userSnap.data()?.fcmTokens;
-    if (!Array.isArray(tokens) || tokens.length === 0) return;
-    await admin.messaging().sendEachForMulticast({
-      tokens,
-      notification: { title, body },
-      data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v ?? '')])),
+    await db.collection('users').doc(uid).update({
+      fcmTokens: admin.firestore.FieldValue.arrayRemove(...bad),
     });
+  } catch (_) {}
+  try {
+    const devSnap = await db.collection('users').doc(uid).collection('devices').get();
+    for (const d of devSnap.docs) {
+      if (bad.includes(d.data()?.token)) {
+        await d.ref.delete();
+      }
+    }
+  } catch (_) {}
+}
+
+/**
+ * Sends FCM push to all registered devices for a user.
+ * - For `dataOnly: true` (calls & call_ended), omits top-level `notification`
+ *   so the Android background handler displays our CallStyle UI with zero duplicate banners.
+ */
+async function sendFcmToUser(uid, title, body, data = {}, options = {}) {
+  try {
+    const tokens = await collectUserTokens(uid);
+    if (tokens.length === 0) return;
+    const channelId = options.channelId || 'aranea_connect_tasks';
+    const dataOnly = Boolean(options.dataOnly);
+    const stringData = Object.fromEntries(
+      Object.entries({ ...data, title, body }).map(([k, v]) => [k, String(v ?? '')])
+    );
+
+    const message = {
+      tokens,
+      data: stringData,
+      android: {
+        priority: 'high',
+        ttl: dataOnly ? 60 * 1000 : 24 * 60 * 60 * 1000,
+        ...(dataOnly
+          ? {}
+          : {
+              notification: {
+                channelId,
+                sound: channelId === 'aranea_connect_deadlines' ? 'ad_ringtone' : 'ad_chime',
+                icon: '@mipmap/ic_launcher',
+                color: '#DF2531',
+                defaultVibrateTimings: true,
+              },
+            }),
+      },
+      ...(dataOnly ? {} : { notification: { title, body } }),
+    };
+
+    const result = await admin.messaging().sendEachForMulticast(message);
+    await pruneInvalidTokens(uid, tokens, result.responses || []);
   } catch (err) {
     console.warn('FCM send warning:', err.message);
   }
 }
 
+async function sendFcmToCeos(title, body, data = {}, options = {}) {
+  const ceoSnap = await db.collection('users').where('role', '==', 'ceo').get();
+  await Promise.all(
+    ceoSnap.docs.map((doc) => sendFcmToUser(doc.id, title, body, data, options))
+  );
+}
+
 /**
- * Scheduled server-side task deadline reminders (every 15 minutes).
- * - Skips submitted/cancelled tasks
- * - Uses deterministic reminderKey including deadline ISO to handle deadline changes without duplicates
+ * Scheduled server-side task deadline reminders (every 5 minutes).
+ * Covers 24h, 3h, 1h, 30m, 10m, and deadline overdue — skips submitted/cancelled tasks.
  */
 exports.sendScheduledDeadlineReminders = onSchedule(
-  { schedule: 'every 15 minutes', region: 'asia-south1', timeZone: 'Asia/Kolkata' },
+  {
+    schedule: 'every 5 minutes',
+    region: 'asia-south1',
+    timeZone: 'Asia/Kolkata',
+    database: 'default',
+  },
   async () => {
     const nowMs = Date.now();
     const activeSnap = await db
@@ -396,29 +485,36 @@ exports.sendScheduledDeadlineReminders = onSchedule(
         const triggered =
           slot.minutesBefore === 0
             ? diffMin <= 0
-            : diffMin <= slot.minutesBefore && diffMin > slot.minutesBefore - 30;
+            : diffMin <= slot.minutesBefore && diffMin > slot.minutesBefore - 12;
 
         if (triggered) {
-          const title = slot.minutesBefore === 0
-            ? `Task Deadline Reached: ${task.title}`
+          const isDue = slot.minutesBefore === 0;
+          const title = isDue
+            ? `Task Overdue: ${task.title}`
             : `Deadline Approaching (${slot.label}): ${task.title}`;
-          const message = slot.minutesBefore === 0
-            ? 'This task has reached its deadline and is now overdue if not submitted.'
-            : `Please complete and submit "${task.title}" before the deadline.`;
+          const message = isDue
+            ? 'Deadline reached! Open AD Connect to confirm completion or report a delay.'
+            : `Please complete and submit "${task.title}" (${slot.label}).`;
 
           await db.collection('notifications').add({
             recipientId: task.assignedTo,
             recipientRole: 'employee',
-            type: 'task_updated',
+            type: isDue ? 'deadline_reached' : 'task_updated',
             title,
             message,
             taskId: docSnap.id,
             read: false,
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
           });
-          await sendFcmToUser(task.assignedTo, title, message, { taskId: docSnap.id });
+          await sendFcmToUser(
+            task.assignedTo,
+            title,
+            message,
+            { type: isDue ? 'task_overdue' : 'task_reminder', taskId: docSnap.id },
+            { channelId: slot.channel }
+          );
 
-          if (slot.minutesBefore === 0) {
+          if (isDue) {
             await db.collection('notifications').add({
               recipientId: 'ceo',
               recipientRole: 'ceo',
@@ -429,6 +525,12 @@ exports.sendScheduledDeadlineReminders = onSchedule(
               read: false,
               createdAt: admin.firestore.FieldValue.serverTimestamp(),
             });
+            await sendFcmToCeos(
+              `Task Overdue: ${task.title}`,
+              `Assigned to ${task.assignedToName || 'Employee'}.`,
+              { type: 'task_overdue', taskId: docSnap.id },
+              { channelId: 'aranea_connect_deadlines' }
+            );
           }
 
           newKeys.push(key);
@@ -444,71 +546,233 @@ exports.sendScheduledDeadlineReminders = onSchedule(
   }
 );
 
+exports.onTaskCreated = onDocumentCreated(
+  { document: 'tasks/{taskId}', database: 'default', region: 'asia-south1' },
+  async (event) => {
+    const task = event.data?.data();
+    if (!task || !task.assignedTo) return;
+    await sendFcmToUser(
+      task.assignedTo,
+      'New Task Assigned',
+      `"${task.title}" has been assigned to you.`,
+      { type: 'task_assigned', taskId: event.params.taskId },
+      { channelId: 'aranea_connect_tasks' }
+    );
+  }
+);
+
 exports.onEmployeeJoined = onDocumentCreated(
-  { document: 'employees/{uid}', region: 'asia-south1' },
+  { document: 'employees/{uid}', database: 'default', region: 'asia-south1' },
   async (event) => {
     const data = event.data?.data();
     if (!data) return;
+    const title = 'New Employee Joined';
+    const message = `${data.fullName || data.email} (${data.employeeId || 'pending approval'}) registered on AD Connect.`;
     await db.collection('notifications').add({
       recipientId: 'ceo',
       recipientRole: 'ceo',
-      type: 'system',
-      title: 'New Employee Joined',
-      message: `${data.fullName || data.email} (${data.employeeId || 'ID pending'}) joined Aranea Connect.`,
+      type: 'employee_joined',
+      title,
+      message,
       read: false,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
+    await sendFcmToCeos(title, message, { type: 'employee_joined' }, { channelId: 'aranea_connect_account' });
+    await sendFcmToUser(
+      event.params.uid,
+      'Welcome to Aranea Den Connect',
+      'Your account details were submitted for verification.',
+      { type: 'account_created' },
+      { channelId: 'aranea_connect_account' }
+    );
+  }
+);
+
+exports.onEmployeeUpdated = onDocumentUpdated(
+  { document: 'employees/{uid}', database: 'default', region: 'asia-south1' },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after || before.status === after.status) return;
+
+    const uid = event.params.uid;
+    const approved = after.status === 'active';
+    const title = approved
+      ? 'Account Activated!'
+      : after.status === 'rejected'
+        ? 'Account Verification Rejected'
+        : 'Account Status Updated';
+    const message = approved
+      ? 'Your AD Connect account is verified and ready to use.'
+      : after.status === 'rejected'
+        ? 'Your AD Connect verification could not be approved. Please contact the CEO.'
+        : `Your account status is now ${after.status}.`;
+    await sendFcmToUser(
+      uid,
+      title,
+      message,
+      { type: approved ? 'account_approved' : 'account_rejected' },
+      { channelId: 'aranea_connect_account' }
+    );
   }
 );
 
 exports.onChatMessageCreated = onDocumentCreated(
-  { document: 'messages/{messageId}', region: 'asia-south1' },
+  { document: 'messages/{messageId}', database: 'default', region: 'asia-south1' },
   async (event) => {
     const msg = event.data?.data();
     if (!msg || !msg.conversationId) return;
     const convSnap = await db.collection('conversations').doc(msg.conversationId).get();
     if (!convSnap.exists) return;
-    const memberIds = Array.isArray(convSnap.data()?.memberIds) ? convSnap.data().memberIds : [];
+    const conv = convSnap.data() || {};
+    const memberIds = Array.isArray(conv.memberIds) ? conv.memberIds : [];
     const recipients = memberIds.filter((id) => id !== msg.senderId);
-    const body = msg.text ? String(msg.text).slice(0, 80) : 'Sent an attachment';
-    await Promise.all(
-      recipients.map((uid) => sendFcmToUser(uid, msg.senderName || 'New Message', body, { conversationId: msg.conversationId }))
-    );
-  }
-);
-
-exports.onCallCreated = onDocumentCreated(
-  { document: 'calls/{callId}', region: 'asia-south1' },
-  async (event) => {
-    const call = event.data?.data();
-    if (!call) return;
-    const recipients = (Array.isArray(call.participantIds) ? call.participantIds : []).filter((id) => id !== call.callerId);
+    const body = msg.text ? String(msg.text).slice(0, 120) : 'Sent an attachment';
+    const title = conv.type === 'group' && conv.name
+      ? `${msg.senderName || 'Message'} • ${conv.name}`
+      : (msg.senderName || 'New Message');
     await Promise.all(
       recipients.map((uid) =>
-        sendFcmToUser(uid, `Incoming ${call.callType === 'video' ? 'Video' : 'Audio'} Call`, `${call.callerName || 'Someone'} is calling...`, {
-          callId: event.params.callId,
-        })
+        sendFcmToUser(
+          uid,
+          title,
+          body,
+          { type: 'chat_message', conversationId: msg.conversationId },
+          { channelId: 'aranea_connect_messages' }
+        )
       )
     );
   }
 );
 
-exports.onTaskUpdated = onDocumentUpdated(
-  { document: 'tasks/{taskId}', region: 'asia-south1' },
+exports.onCallCreated = onDocumentCreated(
+  { document: 'calls/{callId}', database: 'default', region: 'asia-south1' },
+  async (event) => {
+    const call = event.data?.data();
+    if (!call) return;
+    const recipients = (Array.isArray(call.participantIds) ? call.participantIds : []).filter(
+      (id) => id !== call.callerId
+    );
+    await Promise.all(
+      recipients.map((uid) =>
+        sendFcmToUser(
+          uid,
+          call.callerName || 'Incoming Call',
+          `Incoming ${call.callType === 'video' ? 'Video' : 'Audio'} Call`,
+          {
+            type: 'incoming_call',
+            callId: event.params.callId,
+            callType: call.callType || 'video',
+            callerName: call.callerName || 'Team Member',
+            callerPhoto: call.callerPhoto || '',
+            conversationId: call.conversationId || '',
+          },
+          { channelId: 'aranea_connect_calls', dataOnly: true }
+        )
+      )
+    );
+  }
+);
+
+exports.onCallUpdated = onDocumentUpdated(
+  { document: 'calls/{callId}', database: 'default', region: 'asia-south1' },
   async (event) => {
     const before = event.data?.before.data();
     const after = event.data?.after.data();
     if (!before || !after) return;
+    if (before.status === 'ringing' && after.status !== 'ringing') {
+      const recipients = (Array.isArray(after.participantIds) ? after.participantIds : []).filter(
+        (id) => id !== after.callerId
+      );
+      await Promise.all(
+        recipients.map((uid) =>
+          sendFcmToUser(
+            uid,
+            'Call ended',
+            '',
+            { type: 'call_ended', callId: event.params.callId },
+            { channelId: 'aranea_connect_calls', dataOnly: true }
+          )
+        )
+      );
+    }
+  }
+);
+
+exports.onTaskUpdated = onDocumentUpdated(
+  { document: 'tasks/{taskId}', database: 'default', region: 'asia-south1' },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after) return;
+    const taskId = event.params.taskId;
 
     if (before.assignedTo !== after.assignedTo && after.assignedTo) {
-      await sendFcmToUser(after.assignedTo, 'Task Reassigned', `You have been assigned "${after.title}".`, {
-        taskId: event.params.taskId,
-      });
-    } else if (before.deadline !== after.deadline && after.assignedTo) {
-      await sendFcmToUser(after.assignedTo, 'Deadline Updated', `Deadline changed for "${after.title}".`, {
-        taskId: event.params.taskId,
-      });
+      await sendFcmToUser(
+        after.assignedTo,
+        'Task Reassigned',
+        `You have been assigned "${after.title}".`,
+        { type: 'task_reassigned', taskId },
+        { channelId: 'aranea_connect_tasks' }
+      );
     }
+    if (before.deadline !== after.deadline && after.assignedTo) {
+      await sendFcmToUser(
+        after.assignedTo,
+        'Deadline Updated',
+        `Deadline changed for "${after.title}".`,
+        { type: 'deadline_extended', taskId },
+        { channelId: 'aranea_connect_tasks' }
+      );
+    }
+    if (before.status !== after.status) {
+      if (after.status === 'in_progress') {
+        await sendFcmToCeos(
+          `Task Started: ${after.title}`,
+          `${after.assignedToName || 'Employee'} started working on this task.`,
+          { type: 'task_started', taskId },
+          { channelId: 'aranea_connect_tasks' }
+        );
+      } else if (after.status === 'submitted') {
+        await sendFcmToCeos(
+          `Work Submitted: ${after.title}`,
+          `${after.assignedToName || 'Employee'} submitted work for review.`,
+          { type: 'task_submitted', taskId },
+          { channelId: 'aranea_connect_tasks' }
+        );
+      } else if (after.assignedTo && ['approved', 'rejected', 'completed', 'cancelled'].includes(after.status)) {
+        const label = after.status.charAt(0).toUpperCase() + after.status.slice(1);
+        await sendFcmToUser(
+          after.assignedTo,
+          `Task ${label}: ${after.title}`,
+          `Your task "${after.title}" has been marked ${after.status}.`,
+          { type: `task_${after.status}`, taskId },
+          { channelId: 'aranea_connect_tasks' }
+        );
+      }
+    }
+  }
+);
+
+exports.onEventCreated = onDocumentCreated(
+  { document: 'events/{eventId}', database: 'default', region: 'asia-south1' },
+  async (event) => {
+    const ev = event.data?.data();
+    if (!ev) return;
+    const targets = ev.audienceType === 'all'
+      ? (await db.collection('users').where('status', '==', 'active').get()).docs.map((d) => d.id)
+      : (Array.isArray(ev.targetEmployeeIds) ? ev.targetEmployeeIds : []);
+    await Promise.all(
+      targets.map((uid) =>
+        sendFcmToUser(
+          uid,
+          `New Event: ${ev.title}`,
+          `${ev.date || ''} ${ev.startTime || ''} ${ev.venueOrLink || ''}`.trim(),
+          { type: 'event_created', eventId: event.params.eventId },
+          { channelId: 'aranea_connect_events' }
+        )
+      )
+    );
   }
 );
 

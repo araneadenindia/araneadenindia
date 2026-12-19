@@ -27,10 +27,26 @@ rules_version = '2';
 //     - employeeId: string (optional, <= 64, immutable for owner)
 //     - onboardingCompleted: bool (optional)
 //     - authProviders: list<string> (optional, <= 10)
+//     - fcmTokens: list<string> (optional, <= 15)
+//     - fcmUpdatedAt: timestamp | string (optional, <= 60)
+//     - notificationPrefs: map (optional, <= 12 keys)
 //     - createdAt: timestamp (optional, immutable for owner)
 //     - updatedAt: timestamp (optional)
 //     - lastLoginAt: timestamp (optional)
 //     - createdBy: string (optional, <= 128, immutable for owner)
+//
+// Subcollection: users/{uid}/devices/{deviceId}
+//   Document ID: device identifier (1..128 chars)
+//   Fields:
+//     - token: string (required, 10..512) - FCM registration token
+//     - platform: string (optional, 'android' | 'ios' | 'web')
+//     - deviceId: string (optional, 1..128)
+//     - deviceName: string (optional, <= 120)
+//     - appVersion: string (optional, <= 40)
+//     - userAgent: string (optional, <= 512)
+//     - createdAt: timestamp | string (optional, <= 60)
+//     - updatedAt: timestamp | string (optional, <= 60)
+//     - lastActiveAt: timestamp | string (optional, <= 60)
 //
 // Collection: employees/{uid}
 //   Document ID: Firebase Auth UID
@@ -144,7 +160,7 @@ rules_version = '2';
 //     - recipientRole: string (optional, 'ceo' | 'employee')
 //     - senderId: string (optional, <= 128)
 //     - senderName: string (optional, <= 120)
-//     - type: string (required, <= 80; employee-creatable to CEO: 'employee_joined' | 'task_started' | 'task_submitted' | 'task_delayed')
+//     - type: string (required, allowed enum; employee-creatable: 'employee_joined' | 'task_started' | 'task_submitted' | 'task_delayed' to CEO, and 'chat_message' | 'incoming_call' | 'missed_call' cross-user)
 //     - title: string (optional, <= 200)
 //     - message: string (optional, <= 1000)
 //     - taskId: string (optional, <= 128)
@@ -505,6 +521,7 @@ service cloud.firestore {
       return hasOnlyAllowedFields([
           'uid', 'email', 'fullName', 'photoURL', 'role', 'status',
           'isDeleted', 'employeeId', 'onboardingCompleted', 'authProviders',
+          'fcmTokens', 'fcmUpdatedAt', 'notificationPrefs',
           'createdAt', 'updatedAt', 'lastLoginAt', 'createdBy'
         ]) &&
         data.role in ['ceo', 'employee'] &&
@@ -517,10 +534,29 @@ service cloud.firestore {
         isOptionalString(data, 'employeeId', 0, 64) &&
         isOptionalBool(data, 'onboardingCompleted') &&
         isOptionalList(data, 'authProviders', 10) &&
+        isOptionalList(data, 'fcmTokens', 15) &&
+        isOptionalTimestampOrDateStr(data, 'fcmUpdatedAt', 60) &&
+        isOptionalMap(data, 'notificationPrefs', 12) &&
         isOptionalTimestamp(data, 'createdAt') &&
         isOptionalTimestamp(data, 'updatedAt') &&
         isOptionalTimestamp(data, 'lastLoginAt') &&
         isOptionalString(data, 'createdBy', 0, 128);
+    }
+
+    function isValidUserDevice(data) {
+      return hasOnlyAllowedFields([
+          'token', 'platform', 'deviceId', 'deviceName', 'appVersion',
+          'userAgent', 'createdAt', 'updatedAt', 'lastActiveAt'
+        ]) &&
+        ('token' in data && data.token is string && data.token.size() >= 10 && data.token.size() <= 512) &&
+        (!('platform' in data) || data.platform in ['android', 'ios', 'web']) &&
+        isOptionalString(data, 'deviceId', 1, 128) &&
+        isOptionalString(data, 'deviceName', 0, 120) &&
+        isOptionalString(data, 'appVersion', 0, 40) &&
+        isOptionalString(data, 'userAgent', 0, 512) &&
+        isOptionalTimestampOrDateStr(data, 'createdAt', 60) &&
+        isOptionalTimestampOrDateStr(data, 'updatedAt', 60) &&
+        isOptionalTimestampOrDateStr(data, 'lastActiveAt', 60);
     }
 
     function isValidEmployee(data) {
@@ -665,6 +701,14 @@ service cloud.firestore {
         isOptionalString(data, 'senderId', 0, 128) &&
         isOptionalString(data, 'senderName', 0, 120) &&
         isRequiredString(data, 'type', 1, 80) &&
+        data.type in [
+          'employee_joined', 'account_approved', 'account_rejected',
+          'task_assigned', 'task_updated', 'task_started', 'task_submitted',
+          'task_delayed', 'task_reassigned', 'deadline_extended',
+          'task_approved', 'task_rejected', 'task_completed',
+          'chat_message', 'incoming_call', 'missed_call',
+          'event_created', 'event_updated', 'event_cancelled', 'system'
+        ] &&
         isOptionalString(data, 'title', 0, 200) &&
         isOptionalString(data, 'message', 0, 1000) &&
         isOptionalString(data, 'taskId', 0, 128) &&
@@ -904,7 +948,8 @@ service cloud.firestore {
           isOwner(uid) &&
           onlyChangedKeys([
             'fullName', 'photoURL', 'onboardingCompleted',
-            'updatedAt', 'lastLoginAt', 'authProviders'
+            'updatedAt', 'lastLoginAt', 'authProviders',
+            'fcmTokens', 'fcmUpdatedAt', 'notificationPrefs'
           ]) &&
           areImmutableFieldsUnchanged([
             'role', 'status', 'isDeleted', 'employeeId', 'email',
@@ -915,6 +960,19 @@ service cloud.firestore {
       );
 
       allow delete: if isCEO();
+
+      // Subcollection: users/{uid}/devices/{deviceId} (FCM push device tokens)
+      match /devices/{deviceId} {
+        allow read: if (isOwner(uid) || isCEO()) &&
+          deviceId.size() > 0 && deviceId.size() <= 128;
+
+        allow create, update: if (isOwner(uid) || isCEO()) &&
+          deviceId.size() > 0 && deviceId.size() <= 128 &&
+          isValidUserDevice(request.resource.data);
+
+        allow delete: if (isOwner(uid) || isCEO()) &&
+          deviceId.size() > 0 && deviceId.size() <= 128;
+      }
     }
 
     // 2. employees/{uid}
@@ -1035,13 +1093,23 @@ service cloud.firestore {
       allow create: if isValidNotification(request.resource.data) && (
         isCEO() || (
           isAuthenticated() &&
-          request.resource.data.recipientRole == 'ceo' &&
-          (
-            request.resource.data.type == 'employee_joined' ||
-            (isActiveUser() && request.resource.data.type in ['task_started', 'task_submitted', 'task_delayed'])
-          ) &&
           request.resource.data.read == false &&
-          (!('senderId' in request.resource.data) || request.resource.data.senderId == request.auth.uid)
+          (!('senderId' in request.resource.data) || request.resource.data.senderId == request.auth.uid) && (
+            // Onboarding / task lifecycle alerts strictly directed to CEO
+            (
+              request.resource.data.recipientRole == 'ceo' && (
+                request.resource.data.type == 'employee_joined' ||
+                (isActiveUser() && request.resource.data.type in ['task_started', 'task_submitted', 'task_delayed'])
+              )
+            ) ||
+            // Legitimate cross-user chat & call alerts from active employees
+            (
+              isActiveUser() &&
+              request.resource.data.type in ['chat_message', 'incoming_call', 'missed_call'] &&
+              isRequiredString(request.resource.data, 'recipientId', 1, 128) &&
+              request.resource.data.recipientId != request.auth.uid
+            )
+          )
         )
       );
 

@@ -12,6 +12,7 @@ functions/
 Documents/
 docs/
 *.apk
+!public/downloads/*.apk
 *.aab
 *.docx
 *.pdf

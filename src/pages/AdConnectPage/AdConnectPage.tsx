@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './AdConnectPage.module.css';
 
-// Android APK hosted on GitHub Releases to keep the repo and Vercel bundle lightweight.
-const APK_DOWNLOAD_URL =
-  'https://github.com/araneadenindia/araneadenindia/releases/download/ad-connect-v1.0.1/Aranea-Den-Connect-v1.0.1.apk';
-const APK_VERSION = 'v1.0.1';
-const APK_SIZE = '103.6 MB';
+// Primary Android APK (arm64-v8a, all modern Android 7–16 phones) served directly from araneaden.com.
+const APK_DOWNLOAD_URL = '/downloads/Aranea-Den-Connect-v1.0.2.apk';
+const APK_LEGACY_URL =
+  'https://github.com/araneadenindia/araneadenindia/releases/download/ad-connect-v1.0.2/Aranea-Den-Connect-v1.0.2-armeabi-v7a.apk';
+const APK_VERSION = 'v1.0.2';
+const APK_SIZE = '38.2 MB';
 
 // iOS Ad Hoc OTA — flip to `true` ONLY after:
 // 1. Signed IPA is hosted over HTTPS
@@ -96,7 +97,7 @@ export const AdConnectPage: React.FC = () => {
             <a
               href={APK_DOWNLOAD_URL}
               className={styles.downloadButton}
-              download="Aranea-Den-Connect-v1.0.1.apk"
+              download="Aranea-Den-Connect-v1.0.2.apk"
               rel="noopener noreferrer"
             >
               <svg
@@ -124,6 +125,15 @@ export const AdConnectPage: React.FC = () => {
               <span className={styles.dot}>·</span>
               <span>{APK_SIZE}</span>
             </div>
+
+            <a
+              href={APK_LEGACY_URL}
+              className={styles.backLink}
+              download="Aranea-Den-Connect-v1.0.2-armeabi-v7a.apk"
+              rel="noopener noreferrer"
+            >
+              Older 32-bit Android phone? Download 32-bit APK (32.0 MB)
+            </a>
 
             <ol className={styles.steps}>
               <li>Tap <strong>Download APK</strong> above to save the installer.</li>

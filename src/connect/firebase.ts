@@ -36,7 +36,8 @@ if (isConnectFirebaseConfigured()) {
   try {
     connectApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
     connectAuth = getAuth(connectApp);
-    connectDb = getFirestore(connectApp);
+    // IMPORTANT: Aranea Den uses the named Firestore database `default` (NOT `(default)`).
+    connectDb = getFirestore(connectApp, 'default');
     connectStorage = getStorage(connectApp);
     connectFunctions = getFunctions(connectApp, 'asia-south1');
 

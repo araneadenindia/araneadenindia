@@ -36,10 +36,41 @@
     <meta name="twitter:image" content="https://www.araneaden.com/og-image.jpg" />
     <meta name="twitter:image:alt" content="ARANEA DEN — We Weave Your Digital Excellence" />
 
-    <!-- Brand Favicon: 2-Letter AD Icon -->
+    <!-- Brand Favicon: 2-Letter AD Icon (overridden dynamically on /connect & /ad-connect for iPhone PWA) -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/Favicon.png" />
-    <link rel="apple-touch-icon" href="/Favicon.png" />
+    <link id="ad-apple-touch-icon" rel="apple-touch-icon" href="/Favicon.png" />
+    <script>
+      (function () {
+        var p = decodeURIComponent(window.location.pathname || '').toLowerCase();
+        if (p.indexOf('/connect') === 0 || p.indexOf('/ad-connect') === 0 || p.indexOf('/adconnect') === 0 || p.indexOf('/ad connect') === 0) {
+          var icon = document.getElementById('ad-apple-touch-icon');
+          if (icon) icon.setAttribute('href', '/ad-connect-icon-180.png');
+          var metas = [
+            ['manifest', '/connect-manifest.json', 'link'],
+            ['apple-mobile-web-app-capable', 'yes', 'meta'],
+            ['mobile-web-app-capable', 'yes', 'meta'],
+            ['apple-mobile-web-app-status-bar-style', 'black-translucent', 'meta'],
+            ['apple-mobile-web-app-title', 'AD Connect', 'meta'],
+          ];
+          metas.forEach(function (m) {
+            if (m[2] === 'link') {
+              var l = document.createElement('link');
+              l.rel = m[0];
+              l.href = m[1];
+              document.head.appendChild(l);
+            } else {
+              var mt = document.createElement('meta');
+              mt.name = m[0];
+              mt.content = m[1];
+              document.head.appendChild(mt);
+            }
+          });
+          var tc = document.querySelector('meta[name="theme-color"]');
+          if (tc) tc.setAttribute('content', '#080808');
+        }
+      })();
+    </script>
     <!-- Google Fonts: Exo & Figtree -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

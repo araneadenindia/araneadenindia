@@ -30,6 +30,8 @@ interface ConnectAuthContextValue {
   loading: boolean;
   isConfigured: boolean;
   needsOnboarding: boolean;
+  isPending: boolean;
+  isRejected: boolean;
   isDeactivated: boolean;
   pendingLink: PendingLinkState | null;
   loginWithEmail: (email: string, password: string) => Promise<void>;
@@ -43,6 +45,8 @@ interface ConnectAuthContextValue {
 }
 
 const ConnectAuthContext = createContext<ConnectAuthContextValue | null>(null);
+
+const CEO_EMAIL_ALLOWLIST = new Set(['araneaden.india@gmail.com']);
 
 export const ConnectAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -60,25 +64,26 @@ export const ConnectAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
       return;
     }
 
-    // 1. Inspect trusted Firebase Auth custom claims
+    // 1. Inspect trusted Firebase Auth custom claims (+ CEO allowlist matching firestore.rules isCEO())
     const tokenResult = await user.getIdTokenResult(true);
     const claimRole = tokenResult.claims?.role;
-    const isClaimCeo = claimRole === 'ceo';
+    const normalizedEmail = (user.email || '').toLowerCase();
+    const isClaimCeo = claimRole === 'ceo' || CEO_EMAIL_ALLOWLIST.has(normalizedEmail);
     const providers = user.providerData.map((p) => p.providerId);
 
     const userRef = doc(connectDb, 'users', user.uid);
     let userSnap = await getDoc(userRef);
 
     if (!userSnap.exists()) {
-      // NEVER allow client-side self-assignment to CEO; only trusted custom claim can grant CEO.
+      // NEVER allow client-side self-assignment to CEO; new employees strictly start as `pending`.
       const initialRole: UserRole = isClaimCeo ? 'ceo' : 'employee';
       const newAccount: UserAccountDoc = {
         uid: user.uid,
-        email: (user.email || '').toLowerCase(),
+        email: normalizedEmail,
         role: initialRole,
         fullName: user.displayName || '',
         photoURL: user.photoURL || '',
-        status: 'active',
+        status: isClaimCeo ? 'active' : 'pending',
         isDeleted: false,
         onboardingCompleted: isClaimCeo,
         authProviders: providers,
@@ -218,11 +223,20 @@ export const ConnectAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setRole(null);
   }, []);
 
-  const isDeactivated = Boolean(account && (account.status === 'inactive' || account.isDeleted));
+  const isDeactivated = Boolean(account && (account.status === 'inactive' || account.status === 'suspended' || account.status === 'deleted' || account.isDeleted));
+  const isRejected = Boolean(account && account.status === 'rejected');
+  const isPending = Boolean(
+    account &&
+      !isDeactivated &&
+      !isRejected &&
+      role === 'employee' &&
+      account.status === 'pending'
+  );
   const needsOnboarding = Boolean(
     firebaseUser &&
       account &&
       !isDeactivated &&
+      !isRejected &&
       role === 'employee' &&
       !(employee?.onboardingCompleted || account.onboardingCompleted)
   );
@@ -237,6 +251,8 @@ export const ConnectAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
         loading,
         isConfigured,
         needsOnboarding,
+        isPending,
+        isRejected,
         isDeactivated,
         pendingLink,
         loginWithEmail,

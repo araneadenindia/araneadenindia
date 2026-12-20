@@ -184,7 +184,7 @@ export async function completeEmployeeOnboarding(params: {
   };
 
   if (!existingEmp.exists()) {
-    empPayload.status = 'active';
+    empPayload.status = 'pending';
     empPayload.isDeleted = false;
     empPayload.createdAt = serverTimestamp();
     empPayload.createdBy = params.uid;
@@ -202,21 +202,14 @@ export async function completeEmployeeOnboarding(params: {
     });
   }
 
+  // Only update mutable keys allowed by firestore.rules on users/{uid}
   const userRef = doc(firestore, 'users', params.uid);
-  await setDoc(
-    userRef,
-    {
-      uid: params.uid,
-      email: params.email.toLowerCase(),
-      role: existingEmp.exists() ? (existingEmp.data().role || 'employee') : 'employee',
-      employeeId,
-      fullName: params.fullName.trim(),
-      photoURL: params.photoURL || '',
-      onboardingCompleted: true,
-      updatedAt: serverTimestamp(),
-    },
-    { merge: true }
-  );
+  await updateDoc(userRef, {
+    fullName: params.fullName.trim(),
+    photoURL: params.photoURL || '',
+    onboardingCompleted: true,
+    updatedAt: serverTimestamp(),
+  });
 
   await logActivity({
     actorId: params.uid,

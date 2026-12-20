@@ -1,6 +1,6 @@
 export type UserRole = 'ceo' | 'employee';
 
-export type AccountStatus = 'active' | 'inactive';
+export type AccountStatus = 'pending' | 'active' | 'rejected' | 'inactive' | 'suspended' | 'deleted';
 
 export type TaskStatus = 'pending' | 'in_progress' | 'submitted' | 'cancelled';
 

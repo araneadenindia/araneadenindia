@@ -9,14 +9,9 @@ const APK_LEGACY_URL =
 const APK_VERSION = 'v1.0.2';
 const APK_SIZE = '38.2 MB';
 
-// iOS Ad Hoc OTA — flip to `true` ONLY after:
-// 1. Signed IPA is hosted over HTTPS
-// 2. public/ios/manifest.plist points to that signed IPA
-// 3. Employee iPhone UDIDs are registered in the Ad Hoc provisioning profile
-const IOS_RELEASE_READY = false;
-const IOS_MANIFEST_URL = 'https://www.araneaden.com/ios/manifest.plist';
-const IOS_VERSION = 'v1.0.0';
-const IOS_SIZE = 'Pending signed IPA';
+// iPhone PWA Web App — zero Apple Developer fee, works immediately on every iPhone via Safari.
+const IOS_WEB_APP_URL = '/connect';
+const IOS_VERSION = 'v1.0.2';
 
 type PlatformTab = 'android' | 'ios';
 
@@ -27,10 +22,6 @@ export const AdConnectPage: React.FC = () => {
     }
     return 'android';
   });
-
-  const iosInstallHref = `itms-services://?action=download-manifest&url=${encodeURIComponent(
-    IOS_MANIFEST_URL
-  )}`;
 
   return (
     <div className={styles.page}>
@@ -144,57 +135,47 @@ export const AdConnectPage: React.FC = () => {
           </div>
         ) : (
           <div className={styles.panel} role="tabpanel">
-            {IOS_RELEASE_READY ? (
-              <a
-                href={iosInstallHref}
-                className={styles.downloadButton}
+            <a
+              href={IOS_WEB_APP_URL}
+              className={styles.downloadButton}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                <span>Install for iPhone</span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                className={styles.disabledButton}
-                disabled
-                aria-disabled="true"
-              >
-                <span className={styles.statusDot} aria-hidden="true" />
-                <span>iOS Release Awaiting Signing</span>
-              </button>
-            )}
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+              <span>Open iPhone App</span>
+            </a>
 
             <div className={styles.meta}>
               <span>{IOS_VERSION}</span>
               <span className={styles.dot}>·</span>
               <span>iOS 15.0+</span>
               <span className={styles.dot}>·</span>
-              <span>{IOS_SIZE}</span>
+              <span>Instant Web App</span>
             </div>
 
             <div className={styles.iosNotice}>
-              Ad Hoc internal installation requires an Apple Developer signed IPA and
-              pre-registered employee iPhone UDIDs.
+              No App Store or certificate needed. Add it to your iPhone Home Screen from
+              Safari for a full-screen <strong>AD Connect</strong> app experience with
+              automatic updates.
             </div>
 
             <ol className={styles.steps}>
-              <li>Share your iPhone <strong>UDID</strong> with Aranea Den administration to register your device.</li>
-              <li>Once signed and activated here, open this page in <strong>Safari</strong> on your iPhone.</li>
-              <li>Tap <strong>Install for iPhone</strong> and confirm the installation prompt.</li>
+              <li>Tap <strong>Open iPhone App</strong> above in <strong>Safari</strong>.</li>
+              <li>Tap the <strong>Share</strong> icon (square with arrow pointing up).</li>
+              <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+              <li>Open <strong>AD Connect</strong> from your Home Screen and sign in with your account.</li>
             </ol>
           </div>
         )}

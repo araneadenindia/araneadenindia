@@ -105,6 +105,43 @@ export interface TaskHistoryEntry {
   timestamp: string;
 }
 
+export interface DelayPenaltyTier {
+  afterPercent: number;
+  penaltyPercent: number;
+}
+
+export interface TaskChecklistItem {
+  id: string;
+  title: string;
+  cost: number;
+  completed: boolean;
+  completedAt?: string;
+}
+
+export interface ServicePricing {
+  serviceId: ServiceCategoryId;
+  label: string;
+  basePrice: number;
+  currency?: string;
+  defaultDelayPenaltyPercent: number;
+  delayGraceMinutes: number;
+  delayTiers: DelayPenaltyTier[];
+  defaultChecklist: TaskChecklistItem[];
+  updatedAt?: any;
+  updatedBy?: string;
+}
+
+export interface TaskPayoutSummary {
+  basePrice: number;
+  checklistTotal: number;
+  totalValue: number;
+  delayPercent: number;
+  appliedPenaltyPercent: number;
+  cutAmount: number;
+  netPayout: number;
+  isDelayed: boolean;
+}
+
 export interface TaskItem {
   id: string;
   title: string;
@@ -125,6 +162,14 @@ export interface TaskItem {
   cancelledAt?: any;
   latestSubmissionId?: string;
   history: TaskHistoryEntry[];
+  taskPrice?: number;
+  currency?: string;
+  checklist?: TaskChecklistItem[];
+  checklistTotal?: number;
+  totalTaskValue?: number;
+  delayPenaltyPercent?: number;
+  delayGraceMinutes?: number;
+  delayTiers?: DelayPenaltyTier[];
   createdBy: string;
   createdByName: string;
   createdAt?: any;

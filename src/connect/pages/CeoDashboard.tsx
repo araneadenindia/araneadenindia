@@ -40,6 +40,7 @@ import { ConnectLayout, NavItem } from '../components/ConnectLayout';
 import { PriorityBadge, TaskStatusBadge } from '../components/StatusBadge';
 import { TaskDetailDrawer } from '../components/TaskDetailDrawer';
 import { TaskFormModal } from '../components/TaskFormModal';
+import { ServicePricingModal } from '../components/ServicePricingModal';
 import { PaySalaryModal } from '../components/PaySalaryModal';
 import { CallOverlay } from '../components/CallOverlay';
 import { ChatView } from './ChatView';
@@ -95,6 +96,7 @@ export const CeoDashboard: React.FC = () => {
 
   // Modals & Drawers
   const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const [pricingModalOpen, setPricingModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskItem | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
@@ -518,16 +520,25 @@ export const CeoDashboard: React.FC = () => {
               <h2 className={styles.pageTitle}>Task Management</h2>
               <p className={styles.pageSubtitle}>Assign, filter, inspect proofs, and manage deadlines across all 8 services.</p>
             </div>
-            <button
-              type="button"
-              className={styles.btnPrimary}
-              onClick={() => {
-                setEditingTask(null);
-                setTaskModalOpen(true);
-              }}
-            >
-              <IconPlus size={14} /> Assign Task
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={styles.btnDark}
+                onClick={() => setPricingModalOpen(true)}
+              >
+                ₹ Service Pricing
+              </button>
+              <button
+                type="button"
+                className={styles.btnPrimary}
+                onClick={() => {
+                  setEditingTask(null);
+                  setTaskModalOpen(true);
+                }}
+              >
+                <IconPlus size={14} /> Assign Task
+              </button>
+            </div>
           </div>
 
           <div className={styles.filterBar}>
@@ -744,6 +755,13 @@ export const CeoDashboard: React.FC = () => {
       )}
 
       {/* ── Modals & Drawers ── */}
+      {pricingModalOpen && (
+        <ServicePricingModal
+          actorUid={actor.uid}
+          onClose={() => setPricingModalOpen(false)}
+        />
+      )}
+
       {taskModalOpen && (
         <TaskFormModal
           actor={actor}

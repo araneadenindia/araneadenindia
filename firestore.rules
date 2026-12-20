@@ -97,6 +97,16 @@ rules_version = '2';
 //     - completedAt: timestamp (optional)
 //     - cancelledAt: timestamp (optional)
 //     - latestSubmissionId: string (optional, <= 128)
+//     - taskPrice: number | null (optional, 0..10000000, immutable for employee)
+//     - currency: string | null (optional, 'INR', immutable for employee)
+//     - checklist: list<map> | null (optional, <= 40 items of { id, title, cost, completed, completedAt }; employees may toggle items in_progress/on submit without changing list length)
+//     - checklistTotal: number | null (optional, 0..10000000, immutable for employee)
+//     - totalTaskValue: number | null (optional, 0..20000000, immutable for employee)
+//     - delayPenaltyPercent: number | null (optional, 0..100, immutable for employee)
+//     - delayGraceMinutes: number | null (optional, 0..10080, immutable for employee)
+//     - delayTiers: list | null (optional, <= 10 items, immutable for employee)
+//     - delayCutAmount: number | null (optional, 0..20000000, immutable for employee)
+//     - netPayout: number | null (optional, 0..20000000, immutable for employee)
 //     - history: list (optional, <= 100 items)
 //     - createdAt: timestamp (required, immutable for employee)
 //     - updatedAt: timestamp (optional)
@@ -346,6 +356,20 @@ rules_version = '2';
 //     - createdByName: string (optional, <= 120)
 //     - createdAt: timestamp (required, must equal request.time on create)
 //
+// Collection: service_pricing/{serviceId}
+//   Document ID: Aranea Den service ID (1..64 chars, e.g. 'web_development')
+//   Fields:
+//     - serviceId: string (optional, 1..64, must match doc ID if present)
+//     - label: string (optional, <= 120)
+//     - basePrice: number (required, 0..10000000)
+//     - currency: string (optional, 'INR')
+//     - defaultDelayPenaltyPercent: number (optional, 0..100)
+//     - delayGraceMinutes: number (optional, 0..10080)
+//     - delayTiers: list (optional, <= 10 items)
+//     - defaultChecklist: list (optional, <= 30 items)
+//     - updatedAt: timestamp | string (optional, <= 60)
+//     - updatedBy: string (optional, <= 128)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -454,6 +478,43 @@ service cloud.firestore {
 
     function isOptionalList(data, field, maxSize) {
       return !(field in data) || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isOptionalListOrNull(data, field, maxSize) {
+      return !(field in data) || data[field] == null || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isOptionalNumberInRange(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidChecklistItem(item) {
+      return item is map &&
+        item.keys().hasOnly(['id', 'title', 'cost', 'completed', 'completedAt']) &&
+        isOptionalString(item, 'id', 0, 128) &&
+        isOptionalString(item, 'title', 0, 300) &&
+        isOptionalNumberInRange(item, 'cost', 0, 10000000) &&
+        isOptionalBool(item, 'completed') &&
+        isOptionalTimestampOrDateStr(item, 'completedAt', 60);
+    }
+
+    function isOptionalChecklist(data, field, maxSize) {
+      return !(field in data) ||
+        data[field] == null || (
+          data[field] is list &&
+          data[field].size() <= maxSize &&
+          (data[field].size() == 0 || isValidChecklistItem(data[field][0]))
+        );
+    }
+
+    function isChecklistSizeUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['checklist']) || (
+        resource.data.get('checklist', []) is list &&
+        request.resource.data.checklist is list &&
+        request.resource.data.checklist.size() == resource.data.get('checklist', []).size()
+      );
     }
 
     function isOptionalMap(data, field, maxKeys) {
@@ -599,6 +660,9 @@ service cloud.firestore {
           'priority', 'status', 'startDate', 'deadline', 'instructions', 'serviceFields',
           'referenceAttachments', 'startedAt', 'submittedAt', 'completedAt',
           'cancelledAt', 'latestSubmissionId', 'history',
+          'taskPrice', 'currency', 'checklist', 'checklistTotal', 'totalTaskValue',
+          'delayPenaltyPercent', 'delayGraceMinutes', 'delayTiers',
+          'delayCutAmount', 'netPayout',
           'createdAt', 'updatedAt', 'createdBy', 'createdByName'
         ]) &&
         isOptionalString(data, 'id', 1, 128) &&
@@ -622,6 +686,16 @@ service cloud.firestore {
         isOptionalTimestamp(data, 'cancelledAt') &&
         isOptionalString(data, 'latestSubmissionId', 0, 128) &&
         isOptionalList(data, 'history', 100) &&
+        isOptionalNumberInRange(data, 'taskPrice', 0, 10000000) &&
+        (!('currency' in data) || data.currency == null || data.currency == 'INR') &&
+        isOptionalChecklist(data, 'checklist', 40) &&
+        isOptionalNumberInRange(data, 'checklistTotal', 0, 10000000) &&
+        isOptionalNumberInRange(data, 'totalTaskValue', 0, 20000000) &&
+        isOptionalNumberInRange(data, 'delayPenaltyPercent', 0, 100) &&
+        isOptionalNumberInRange(data, 'delayGraceMinutes', 0, 10080) &&
+        isOptionalListOrNull(data, 'delayTiers', 10) &&
+        isOptionalNumberInRange(data, 'delayCutAmount', 0, 20000000) &&
+        isOptionalNumberInRange(data, 'netPayout', 0, 20000000) &&
         isOptionalTimestamp(data, 'createdAt') &&
         isOptionalTimestamp(data, 'updatedAt') &&
         isOptionalString(data, 'createdBy', 1, 128) &&
@@ -925,6 +999,31 @@ service cloud.firestore {
         ('createdAt' in data && data.createdAt is timestamp);
     }
 
+    // Service Pricing Domain Validator (Used in BOTH create and update)
+    function isValidServicePricing(data) {
+      return hasOnlyAllowedFields([
+          'serviceId', 'label', 'basePrice', 'currency',
+          'defaultDelayPenaltyPercent', 'delayGraceMinutes',
+          'delayTiers', 'defaultChecklist', 'updatedAt', 'updatedBy'
+        ]) &&
+        isOptionalString(data, 'serviceId', 1, 64) &&
+        isOptionalString(data, 'label', 0, 120) &&
+        ('basePrice' in data && data.basePrice is number && data.basePrice >= 0 && data.basePrice <= 10000000) &&
+        (!('currency' in data) || data.currency == 'INR') &&
+        (!('defaultDelayPenaltyPercent' in data) ||
+          (data.defaultDelayPenaltyPercent is number &&
+           data.defaultDelayPenaltyPercent >= 0 &&
+           data.defaultDelayPenaltyPercent <= 100)) &&
+        (!('delayGraceMinutes' in data) ||
+          (data.delayGraceMinutes is number &&
+           data.delayGraceMinutes >= 0 &&
+           data.delayGraceMinutes <= 10080)) &&
+        isOptionalList(data, 'delayTiers', 10) &&
+        isOptionalList(data, 'defaultChecklist', 30) &&
+        isOptionalTimestampOrDateStr(data, 'updatedAt', 60) &&
+        isOptionalString(data, 'updatedBy', 0, 128);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -1030,7 +1129,10 @@ service cloud.firestore {
             'assignedToName', 'assignedToEmployeeId', 'serviceCategory',
             'priority', 'startDate', 'deadline', 'instructions', 'serviceFields',
             'referenceAttachments', 'createdAt', 'createdBy', 'createdByName',
-            'cancelledAt', 'completedAt'
+            'cancelledAt', 'completedAt',
+            'taskPrice', 'currency', 'checklistTotal', 'totalTaskValue',
+            'delayPenaltyPercent', 'delayGraceMinutes', 'delayTiers',
+            'delayCutAmount', 'netPayout'
           ]) && (
             // Transition: pending -> in_progress (start task)
             (
@@ -1039,12 +1141,20 @@ service cloud.firestore {
               request.resource.data.startedAt == request.time &&
               onlyChangedKeys(['status', 'startedAt', 'updatedAt', 'history'])
             ) ||
+            // Checklist progress update while task is in_progress (status unchanged)
+            (
+              resource.data.status == 'in_progress' &&
+              request.resource.data.status == 'in_progress' &&
+              onlyChangedKeys(['checklist', 'updatedAt', 'history']) &&
+              isChecklistSizeUnchanged()
+            ) ||
             // Transition: in_progress -> submitted (submit task)
             (
               resource.data.status == 'in_progress' &&
               request.resource.data.status == 'submitted' &&
               request.resource.data.submittedAt == request.time &&
-              onlyChangedKeys(['status', 'submittedAt', 'latestSubmissionId', 'updatedAt', 'history'])
+              onlyChangedKeys(['status', 'submittedAt', 'latestSubmissionId', 'checklist', 'updatedAt', 'history']) &&
+              isChecklistSizeUnchanged()
             )
           )
         )
@@ -1431,6 +1541,21 @@ service cloud.firestore {
 
       allow update: if false;
       allow delete: if false;
+    }
+
+    // 18. service_pricing/{serviceId}
+    match /service_pricing/{serviceId} {
+      allow read: if isCEO() || isActiveUser();
+
+      allow create, update: if isCEO() &&
+        serviceId.size() > 0 &&
+        serviceId.size() <= 64 &&
+        isValidServicePricing(request.resource.data) &&
+        (!('serviceId' in request.resource.data) ||
+          request.resource.data.serviceId == null ||
+          request.resource.data.serviceId == serviceId);
+
+      allow delete: if isCEO();
     }
 
     // Default deny all other paths

@@ -3,12 +3,14 @@ import styles from '../connect.module.css';
 import { TaskItem, TaskSubmission, UploadProgressItem, UserRole } from '../types';
 import { getServiceConfig } from '../serviceConfigs';
 import {
+  computeTaskPayout,
   fetchSubmissionsForTask,
   formatDateTime,
   isTaskOverdue,
   startTask,
   submitTaskWork,
   toDate,
+  updateTaskChecklist,
 } from '../dataService';
 import { formatFileSize, isImageMime } from '../uploads';
 import { PriorityBadge, TaskStatusBadge } from './StatusBadge';
@@ -218,6 +220,144 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
               </div>
             )}
           </div>
+
+          {/* Earning, Delay Cut Warning & Priced Checklist */}
+          {(() => {
+            const payout = computeTaskPayout(task, now);
+            const checklist = task.checklist || [];
+            if (payout.totalValue <= 0 && checklist.length === 0) return null;
+            const previewTiers =
+              task.delayTiers && task.delayTiers.length > 0
+                ? task.delayTiers
+                : task.delayPenaltyPercent && task.delayPenaltyPercent > 0
+                  ? [{ afterPercent: 0, penaltyPercent: task.delayPenaltyPercent }]
+                  : [];
+            return (
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 14,
+                  border: payout.isDelayed && payout.cutAmount > 0 ? '1px solid #df2531' : '1px solid rgba(223,37,49,0.28)',
+                  background: payout.isDelayed && payout.cutAmount > 0 ? 'rgba(223,37,49,0.08)' : 'rgba(24,24,27,0.03)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.06em', color: '#c81e24' }}>
+                    {payout.isDelayed && payout.cutAmount > 0 ? 'CURRENT PAYOUT (DELAYED)' : 'TASK EARNING'}
+                  </span>
+                  <strong
+                    style={{
+                      fontSize: 19,
+                      color: payout.isDelayed && payout.cutAmount > 0 ? '#c81e24' : '#15803d',
+                    }}
+                  >
+                    ₹{payout.netPayout.toLocaleString('en-IN')}
+                  </strong>
+                </div>
+                <div style={{ fontSize: 12.5, color: '#52525b' }}>
+                  Base ₹{payout.basePrice.toLocaleString('en-IN')} + Checklist ₹
+                  {payout.checklistTotal.toLocaleString('en-IN')} = ₹
+                  {payout.totalValue.toLocaleString('en-IN')}
+                </div>
+                {payout.isDelayed && payout.cutAmount > 0 ? (
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#b91c1c' }}>
+                    Delayed {Math.round(payout.delayPercent)}% past deadline → -{payout.appliedPenaltyPercent}% cut
+                    (₹{payout.cutAmount.toLocaleString('en-IN')} lost)
+                  </div>
+                ) : (
+                  previewTiers.length > 0 &&
+                  payout.totalValue > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {previewTiers.map((tier, idx) => (
+                        <span
+                          key={idx}
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 600,
+                            padding: '3px 8px',
+                            borderRadius: 6,
+                            background: 'rgba(200,30,36,0.1)',
+                            color: '#991b1b',
+                          }}
+                        >
+                          Delay ≥{tier.afterPercent}%: -₹
+                          {Math.round((payout.totalValue * tier.penaltyPercent) / 100).toLocaleString('en-IN')} (
+                          {tier.penaltyPercent}%)
+                        </span>
+                      ))}
+                    </div>
+                  )
+                )}
+
+                {checklist.length > 0 && (
+                  <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700 }}>
+                      Checklist Sub-Tasks ({checklist.filter((c) => c.completed).length}/{checklist.length} done)
+                    </div>
+                    {checklist.map((item, idx) => {
+                      const canToggle = role === 'employee' && task.status === 'in_progress';
+                      return (
+                        <label
+                          key={item.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 10,
+                            padding: '8px 10px',
+                            borderRadius: 10,
+                            border: '1px solid rgba(0,0,0,0.08)',
+                            cursor: canToggle ? 'pointer' : 'default',
+                            fontSize: 13,
+                          }}
+                        >
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(item.completed)}
+                              disabled={!canToggle}
+                              onChange={async (e) => {
+                                const updated = checklist.map((c, i) =>
+                                  i === idx
+                                    ? {
+                                        ...c,
+                                        completed: e.target.checked,
+                                        completedAt: e.target.checked ? new Date().toISOString() : '',
+                                      }
+                                    : c
+                                );
+                                try {
+                                  await updateTaskChecklist(task.id, updated);
+                                } catch (err: any) {
+                                  setError(err?.message || 'Could not update checklist.');
+                                }
+                              }}
+                            />
+                            <span style={{ textDecoration: item.completed ? 'line-through' : 'none' }}>
+                              {item.title}
+                            </span>
+                          </span>
+                          {item.cost > 0 && (
+                            <strong style={{ color: item.completed ? '#15803d' : '#c81e24' }}>
+                              ₹{item.cost.toLocaleString('en-IN')}
+                            </strong>
+                          )}
+                        </label>
+                      );
+                    })}
+                    {role === 'employee' && task.status === 'pending' && (
+                      <div style={{ fontSize: 11.5, color: '#71717a' }}>
+                        Click &quot;Start Task&quot; to check off checklist sub-tasks.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Description */}
           <div>

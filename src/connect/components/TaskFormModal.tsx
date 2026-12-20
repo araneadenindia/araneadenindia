@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from '../connect.module.css';
 import {
+  DelayPenaltyTier,
   EmployeeProfile,
   ServiceCategoryId,
+  ServicePricing,
+  TaskChecklistItem,
   TaskItem,
   TaskPriority,
   UploadProgressItem,
 } from '../types';
 import { SERVICE_CATEGORIES, getServiceConfig } from '../serviceConfigs';
-import { createTask, todayIsoDate, updateTaskByCeo } from '../dataService';
+import { createTask, subscribeServicePricing, todayIsoDate, updateTaskByCeo } from '../dataService';
 import { FileUploader } from './FileUploader';
-import { IconX } from './Icons';
+import { IconPlus, IconX } from './Icons';
 
 interface TaskFormModalProps {
   actor: { uid: string; name: string };
@@ -57,6 +60,54 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
   const [uploads, setUploads] = useState<UploadProgressItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // Pricing, priced checklist sub-tasks, and delay cut rules
+  const [pricingMap, setPricingMap] = useState<Record<string, ServicePricing>>({});
+  const [taskPrice, setTaskPrice] = useState(existingTask?.taskPrice ? String(existingTask.taskPrice) : '');
+  const [delayCutPct, setDelayCutPct] = useState(String(existingTask?.delayPenaltyPercent ?? 10));
+  const [graceMinutes, setGraceMinutes] = useState(String(existingTask?.delayGraceMinutes ?? 0));
+  const [delayTiers, setDelayTiers] = useState<DelayPenaltyTier[]>(
+    existingTask?.delayTiers?.length
+      ? existingTask.delayTiers
+      : [
+          { afterPercent: 0, penaltyPercent: 10 },
+          { afterPercent: 25, penaltyPercent: 20 },
+          { afterPercent: 50, penaltyPercent: 35 },
+        ]
+  );
+  const [checklist, setChecklist] = useState<TaskChecklistItem[]>(existingTask?.checklist || []);
+  const [newChkTitle, setNewChkTitle] = useState('');
+  const [newChkCost, setNewChkCost] = useState('');
+  const [defaultsAppliedFor, setDefaultsAppliedFor] = useState<string | null>(existingTask ? 'existing' : null);
+
+  useEffect(() => {
+    return subscribeServicePricing((map) => setPricingMap(map));
+  }, []);
+
+  useEffect(() => {
+    if (defaultsAppliedFor === 'existing' || defaultsAppliedFor === serviceCategory) return;
+    const svcPricing = pricingMap[serviceCategory];
+    if (!svcPricing) return;
+    setTaskPrice(svcPricing.basePrice > 0 ? String(svcPricing.basePrice) : '');
+    setDelayCutPct(String(svcPricing.defaultDelayPenaltyPercent ?? 10));
+    setGraceMinutes(String(svcPricing.delayGraceMinutes ?? 0));
+    if (svcPricing.delayTiers?.length) setDelayTiers(svcPricing.delayTiers);
+    if (svcPricing.defaultChecklist?.length) {
+      setChecklist(
+        svcPricing.defaultChecklist.map((c) => ({
+          id: `chk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          title: c.title,
+          cost: c.cost,
+          completed: false,
+        }))
+      );
+    }
+    setDefaultsAppliedFor(serviceCategory);
+  }, [serviceCategory, pricingMap, defaultsAppliedFor]);
+
+  const checklistTotal = checklist.reduce((s, c) => s + (Number(c.cost) || 0), 0);
+  const basePriceNum = Number(taskPrice) || 0;
+  const totalTaskValue = basePriceNum + checklistTotal;
 
   const serviceCfg = getServiceConfig(serviceCategory);
   const hasUploading = uploads.some((u) => u.status === 'uploading');
@@ -109,6 +160,14 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
             deadline: deadlineIso,
             instructions: instructions.trim(),
             referenceAttachments: mergedRefs,
+            taskPrice: basePriceNum,
+            currency: 'INR',
+            checklist,
+            checklistTotal,
+            totalTaskValue,
+            delayPenaltyPercent: Math.min(100, Math.max(0, Number(delayCutPct) || 0)),
+            delayGraceMinutes: Math.min(10080, Math.max(0, Math.round(Number(graceMinutes) || 0))),
+            delayTiers,
           },
           existingTask.assignedTo !== assignedTo ? 'task_reassigned' : 'task_updated',
           note
@@ -128,6 +187,11 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
           deadline: deadlineIso,
           instructions: instructions.trim(),
           referenceAttachments: newAttachments,
+          taskPrice: basePriceNum,
+          checklist,
+          delayPenaltyPercent: Math.min(100, Math.max(0, Number(delayCutPct) || 0)),
+          delayGraceMinutes: Math.min(10080, Math.max(0, Math.round(Number(graceMinutes) || 0))),
+          delayTiers,
         });
         onSaved?.(taskId);
       }
@@ -301,6 +365,119 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
               onChange={(e) => setDeadline(e.target.value)}
               required
             />
+          </div>
+
+          <div className={styles.field}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <label className={styles.label} style={{ margin: 0 }}>
+                Checklist Sub-Tasks (each with cost ₹)
+              </label>
+              <strong style={{ color: '#df2531', fontSize: 13 }}>
+                Total ₹{totalTaskValue.toLocaleString('en-IN')}
+              </strong>
+            </div>
+            {checklist.map((item, idx) => (
+              <div
+                key={item.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  border: '1px solid rgba(0,0,0,0.08)',
+                  marginBottom: 6,
+                  fontSize: 13,
+                }}
+              >
+                <span>{item.title}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <strong style={{ color: '#df2531' }}>₹{item.cost}</strong>
+                  <button
+                    type="button"
+                    className={styles.btnGhost}
+                    onClick={() => setChecklist((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                className={styles.input}
+                placeholder="Sub-task title"
+                value={newChkTitle}
+                onChange={(e) => setNewChkTitle(e.target.value)}
+                style={{ flex: 2 }}
+              />
+              <input
+                type="number"
+                min={0}
+                className={styles.input}
+                placeholder="Cost ₹"
+                value={newChkCost}
+                onChange={(e) => setNewChkCost(e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <button
+                type="button"
+                className={styles.btnDark}
+                onClick={() => {
+                  if (!newChkTitle.trim()) return;
+                  setChecklist((prev) => [
+                    ...prev,
+                    {
+                      id: `chk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+                      title: newChkTitle.trim(),
+                      cost: Math.max(0, Number(newChkCost) || 0),
+                      completed: false,
+                    },
+                  ]);
+                  setNewChkTitle('');
+                  setNewChkCost('');
+                }}
+              >
+                <IconPlus size={14} /> Add
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.formGrid2}>
+            <div className={styles.field}>
+              <label className={styles.label}>Base Price per Task (₹)</label>
+              <input
+                type="number"
+                min={0}
+                className={styles.input}
+                value={taskPrice}
+                onChange={(e) => setTaskPrice(e.target.value)}
+                placeholder="e.g. 2500"
+              />
+            </div>
+            <div className={styles.formGrid2}>
+              <div className={styles.field}>
+                <label className={styles.label}>Delay Cut %</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  className={styles.input}
+                  value={delayCutPct}
+                  onChange={(e) => setDelayCutPct(e.target.value)}
+                />
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>Grace (min)</label>
+                <input
+                  type="number"
+                  min={0}
+                  className={styles.input}
+                  value={graceMinutes}
+                  onChange={(e) => setGraceMinutes(e.target.value)}
+                />
+              </div>
+            </div>
           </div>
 
           <div className={styles.field}>

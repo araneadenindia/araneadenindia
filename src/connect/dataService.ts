@@ -26,8 +26,11 @@ import {
   NotificationItem,
   OrgEvent,
   ServiceCategoryId,
+  ServicePricing,
+  TaskChecklistItem,
   TaskHistoryEntry,
   TaskItem,
+  TaskPayoutSummary,
   TaskPriority,
   TaskStatus,
   TaskSubmission,
@@ -365,6 +368,106 @@ export function subscribeEmployeeTasks(uid: string, onData: (tasks: TaskItem[]) 
   );
 }
 
+export function computeTaskPayout(task: TaskItem, now: Date = new Date()): TaskPayoutSummary {
+  const basePrice = Number(task.taskPrice) || 0;
+  const checklistTotal =
+    task.checklist && task.checklist.length > 0
+      ? task.checklist.reduce((s, c) => s + (Number(c.cost) || 0), 0)
+      : Number(task.checklistTotal) || 0;
+  const totalValue = Number(task.totalTaskValue) > 0 ? Number(task.totalTaskValue) : basePrice + checklistTotal;
+  const refTime = task.status === 'submitted' && task.submittedAt ? toDate(task.submittedAt) || now : now;
+  const deadline = toDate(task.deadline);
+
+  if (totalValue <= 0 || !deadline || task.status === 'cancelled') {
+    return {
+      basePrice,
+      checklistTotal,
+      totalValue,
+      delayPercent: 0,
+      appliedPenaltyPercent: 0,
+      cutAmount: 0,
+      netPayout: totalValue,
+      isDelayed: false,
+    };
+  }
+
+  const graceMs = (Number(task.delayGraceMinutes) || 0) * 60000;
+  if (refTime.getTime() <= deadline.getTime() + graceMs) {
+    return {
+      basePrice,
+      checklistTotal,
+      totalValue,
+      delayPercent: 0,
+      appliedPenaltyPercent: 0,
+      cutAmount: 0,
+      netPayout: totalValue,
+      isDelayed: false,
+    };
+  }
+
+  const overdueMin = (refTime.getTime() - deadline.getTime()) / 60000;
+  const startRef = toDate(task.startedAt) || toDate(task.startDate) || new Date(deadline.getTime() - 24 * 3600000);
+  const windowMin = Math.max(60, (deadline.getTime() - startRef.getTime()) / 60000);
+  const delayPercent = (overdueMin / windowMin) * 100;
+
+  let appliedPenaltyPercent = Number(task.delayPenaltyPercent) || 0;
+  if (task.delayTiers && task.delayTiers.length > 0) {
+    const sorted = [...task.delayTiers].sort((a, b) => a.afterPercent - b.afterPercent);
+    let matched = 0;
+    for (const tier of sorted) {
+      if (delayPercent >= tier.afterPercent) matched = tier.penaltyPercent;
+    }
+    appliedPenaltyPercent = matched > 0 ? matched : appliedPenaltyPercent;
+  }
+  appliedPenaltyPercent = Math.min(100, Math.max(0, appliedPenaltyPercent));
+  const cutAmount = Math.round((totalValue * appliedPenaltyPercent) / 100);
+  return {
+    basePrice,
+    checklistTotal,
+    totalValue,
+    delayPercent,
+    appliedPenaltyPercent,
+    cutAmount,
+    netPayout: Math.max(0, totalValue - cutAmount),
+    isDelayed: true,
+  };
+}
+
+export function subscribeServicePricing(onData: (map: Record<string, ServicePricing>) => void): () => void {
+  const firestore = db();
+  return onSnapshot(
+    collection(firestore, 'service_pricing'),
+    (snap) => {
+      const map: Record<string, ServicePricing> = {};
+      snap.forEach((d) => {
+        map[d.id] = { ...(d.data() as ServicePricing), serviceId: d.id as ServiceCategoryId };
+      });
+      onData(map);
+    },
+    () => {}
+  );
+}
+
+export async function saveServicePricing(actorUid: string, pricing: ServicePricing): Promise<void> {
+  await setDoc(
+    doc(db(), 'service_pricing', pricing.serviceId),
+    {
+      ...pricing,
+      currency: 'INR',
+      updatedBy: actorUid,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+export async function updateTaskChecklist(taskId: string, checklist: TaskChecklistItem[]): Promise<void> {
+  await updateDoc(doc(db(), 'tasks', taskId), {
+    checklist,
+    updatedAt: serverTimestamp(),
+  });
+}
+
 export async function createTask(
   actor: { uid: string; name: string },
   payload: {
@@ -380,8 +483,18 @@ export async function createTask(
     deadline: string;
     instructions: string;
     referenceAttachments: AttachmentItem[];
+    taskPrice?: number;
+    checklist?: TaskChecklistItem[];
+    delayPenaltyPercent?: number;
+    delayGraceMinutes?: number;
+    delayTiers?: { afterPercent: number; penaltyPercent: number }[];
   }
 ): Promise<string> {
+  const checklist = payload.checklist || [];
+  const checklistTotal = checklist.reduce((s, c) => s + (Number(c.cost) || 0), 0);
+  const taskPrice = Number(payload.taskPrice) || 0;
+  const totalTaskValue = taskPrice + checklistTotal;
+
   const historyEntry: TaskHistoryEntry = {
     action: 'task_assigned',
     actorId: actor.uid,
@@ -393,6 +506,14 @@ export async function createTask(
 
   const docRef = await addDoc(collection(db(), 'tasks'), {
     ...payload,
+    taskPrice,
+    currency: 'INR',
+    checklist,
+    checklistTotal,
+    totalTaskValue,
+    delayPenaltyPercent: Number(payload.delayPenaltyPercent) || 0,
+    delayGraceMinutes: Number(payload.delayGraceMinutes) || 0,
+    delayTiers: payload.delayTiers || [],
     status: 'pending' as TaskStatus,
     startedAt: null,
     submittedAt: null,
@@ -431,7 +552,7 @@ export async function createTask(
 export async function updateTaskByCeo(
   actor: { uid: string; name: string },
   taskId: string,
-  updates: Partial<Pick<TaskItem, 'title' | 'description' | 'assignedTo' | 'assignedToName' | 'assignedToEmployeeId' | 'serviceCategory' | 'serviceFields' | 'priority' | 'startDate' | 'deadline' | 'instructions' | 'referenceAttachments' | 'status'>>,
+  updates: Partial<Pick<TaskItem, 'title' | 'description' | 'assignedTo' | 'assignedToName' | 'assignedToEmployeeId' | 'serviceCategory' | 'serviceFields' | 'priority' | 'startDate' | 'deadline' | 'instructions' | 'referenceAttachments' | 'status' | 'taskPrice' | 'currency' | 'checklist' | 'checklistTotal' | 'totalTaskValue' | 'delayPenaltyPercent' | 'delayGraceMinutes' | 'delayTiers'>>,
   auditAction: string,
   auditNote: string
 ): Promise<void> {

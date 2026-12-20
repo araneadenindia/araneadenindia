@@ -389,8 +389,8 @@ service cloud.firestore {
 
     function isCEO() {
       return isAuthenticated() && (
-        request.auth.token.role == 'ceo' ||
-        request.auth.token.email == 'araneaden.india@gmail.com'
+        request.auth.token.get('role', '') == 'ceo' ||
+        request.auth.token.get('email', '') == 'araneaden.india@gmail.com'
       );
     }
 
@@ -492,29 +492,65 @@ service cloud.firestore {
 
     function isValidChecklistItem(item) {
       return item is map &&
-        item.keys().hasOnly(['id', 'title', 'cost', 'completed', 'completedAt']) &&
-        isOptionalString(item, 'id', 0, 128) &&
-        isOptionalString(item, 'title', 0, 300) &&
-        isOptionalNumberInRange(item, 'cost', 0, 10000000) &&
-        isOptionalBool(item, 'completed') &&
-        isOptionalTimestampOrDateStr(item, 'completedAt', 60);
+        item.keys().hasOnly(['id', 'title', 'cost', 'completed', 'completedAt']);
     }
 
     function isOptionalChecklist(data, field, maxSize) {
-      return !(field in data) ||
-        data[field] == null || (
-          data[field] is list &&
-          data[field].size() <= maxSize &&
-          (data[field].size() == 0 || isValidChecklistItem(data[field][0]))
-        );
+      let cl = data.get(field, null);
+      return cl == null || (
+        cl is list &&
+        cl.size() <= maxSize &&
+        (cl.size() == 0 || isValidChecklistItem(cl[0]))
+      );
     }
 
-    function isChecklistSizeUnchanged() {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['checklist']) || (
-        resource.data.get('checklist', []) is list &&
-        request.resource.data.checklist is list &&
-        request.resource.data.checklist.size() == resource.data.get('checklist', []).size()
-      );
+    function isChecklistSizeSame(prev, next) {
+      let p = prev.get('checklist', []);
+      let n = next.get('checklist', []);
+      return p is list && n is list && n.size() == p.size();
+    }
+
+    function isEmployeeTaskUpdate() {
+      let d = request.resource.data;
+      let r = resource.data;
+      let affected = d.diff(r).affectedKeys();
+      let prevStatus = r.status;
+      let nextStatus = d.status;
+      return isActiveUser() &&
+        r.assignedTo == request.auth.uid &&
+        !affected.hasAny([
+          'id', 'taskId', 'title', 'description', 'assignedTo',
+          'assignedToName', 'assignedToEmployeeId', 'serviceCategory',
+          'priority', 'startDate', 'deadline', 'instructions', 'serviceFields',
+          'referenceAttachments', 'createdAt', 'createdBy', 'createdByName',
+          'cancelledAt', 'completedAt',
+          'taskPrice', 'currency', 'checklistTotal', 'totalTaskValue',
+          'delayPenaltyPercent', 'delayGraceMinutes', 'delayTiers',
+          'delayCutAmount', 'netPayout'
+        ]) && (
+          // Transition: pending -> in_progress (start task)
+          (
+            prevStatus == 'pending' &&
+            nextStatus == 'in_progress' &&
+            d.startedAt == request.time &&
+            affected.hasOnly(['status', 'startedAt', 'updatedAt', 'history'])
+          ) ||
+          // Checklist progress update while task is in_progress (status unchanged)
+          (
+            prevStatus == 'in_progress' &&
+            nextStatus == 'in_progress' &&
+            affected.hasOnly(['checklist', 'updatedAt', 'history']) &&
+            (!('checklist' in affected) || isChecklistSizeSame(r, d))
+          ) ||
+          // Transition: in_progress -> submitted (submit task)
+          (
+            prevStatus == 'in_progress' &&
+            nextStatus == 'submitted' &&
+            d.submittedAt == request.time &&
+            affected.hasOnly(['status', 'submittedAt', 'latestSubmissionId', 'checklist', 'updatedAt', 'history']) &&
+            (!('checklist' in affected) || isChecklistSizeSame(r, d))
+          )
+        );
     }
 
     function isOptionalMap(data, field, maxKeys) {
@@ -653,6 +689,85 @@ service cloud.firestore {
         isOptionalString(data, 'createdBy', 0, 128);
     }
 
+    function isValidTaskCore(data) {
+      let t = data.get('title', '');
+      let at = data.get('assignedTo', '');
+      let id = data.get('id', null);
+      let tid = data.get('taskId', null);
+      let desc = data.get('description', null);
+      let atn = data.get('assignedToName', null);
+      let ate = data.get('assignedToEmployeeId', null);
+      let sc = data.get('serviceCategory', null);
+      return (t is string && t.size() > 0 && t.size() <= 200) &&
+        (at is string && at.size() > 0 && at.size() <= 128) &&
+        (data.get('status', '') in ['pending', 'in_progress', 'submitted', 'completed', 'cancelled', 'overdue']) &&
+        (data.get('priority', 'medium') in ['low', 'medium', 'high', 'urgent']) &&
+        (id == null || (id is string && id.size() > 0 && id.size() <= 128)) &&
+        (tid == null || (tid is string && tid.size() > 0 && tid.size() <= 128)) &&
+        (desc == null || (desc is string && desc.size() <= 5000)) &&
+        (atn == null || (atn is string && atn.size() <= 120)) &&
+        (ate == null || (ate is string && ate.size() <= 64)) &&
+        (sc == null || (sc is string && sc.size() <= 100));
+    }
+
+    function isValidTaskDetails(data) {
+      let sd = data.get('startDate', null);
+      let dl = data.get('deadline', null);
+      let ins = data.get('instructions', null);
+      let sf = data.get('serviceFields', {});
+      let ra = data.get('referenceAttachments', []);
+      let hist = data.get('history', []);
+      let lsi = data.get('latestSubmissionId', null);
+      let cb = data.get('createdBy', null);
+      let cbn = data.get('createdByName', null);
+      return (sd == null || (sd is string && sd.size() <= 40)) &&
+        (dl == null || dl is timestamp || (dl is string && dl.size() <= 40)) &&
+        (ins == null || (ins is string && ins.size() <= 5000)) &&
+        (sf is map && sf.size() <= 50) &&
+        (ra is list && ra.size() <= 20) &&
+        (hist is list && hist.size() <= 100) &&
+        (lsi == null || (lsi is string && lsi.size() <= 128)) &&
+        (cb == null || (cb is string && cb.size() > 0 && cb.size() <= 128)) &&
+        (cbn == null || (cbn is string && cbn.size() <= 120));
+    }
+
+    function isValidTaskTimestamps(data) {
+      let sa = data.get('startedAt', null);
+      let sub = data.get('submittedAt', null);
+      let ca = data.get('completedAt', null);
+      let xa = data.get('cancelledAt', null);
+      let cr = data.get('createdAt', null);
+      let up = data.get('updatedAt', null);
+      return (sa == null || sa is timestamp) &&
+        (sub == null || sub is timestamp) &&
+        (ca == null || ca is timestamp) &&
+        (xa == null || xa is timestamp) &&
+        (cr == null || cr is timestamp) &&
+        (up == null || up is timestamp);
+    }
+
+    function isValidTaskPricing(data) {
+      let tp = data.get('taskPrice', null);
+      let cur = data.get('currency', null);
+      let ct = data.get('checklistTotal', null);
+      let ttv = data.get('totalTaskValue', null);
+      let dpp = data.get('delayPenaltyPercent', null);
+      let dgm = data.get('delayGraceMinutes', null);
+      let dt = data.get('delayTiers', null);
+      let dca = data.get('delayCutAmount', null);
+      let np = data.get('netPayout', null);
+      return (tp == null || (tp is number && tp >= 0 && tp <= 10000000)) &&
+        (cur == null || cur == 'INR') &&
+        (ct == null || (ct is number && ct >= 0 && ct <= 10000000)) &&
+        (ttv == null || (ttv is number && ttv >= 0 && ttv <= 20000000)) &&
+        (dpp == null || (dpp is number && dpp >= 0 && dpp <= 100)) &&
+        (dgm == null || (dgm is number && dgm >= 0 && dgm <= 10080)) &&
+        (dt == null || (dt is list && dt.size() <= 10)) &&
+        (dca == null || (dca is number && dca >= 0 && dca <= 20000000)) &&
+        (np == null || (np is number && np >= 0 && np <= 20000000)) &&
+        isOptionalChecklist(data, 'checklist', 40);
+    }
+
     function isValidTask(data) {
       return hasOnlyAllowedFields([
           'id', 'taskId', 'title', 'description', 'assignedTo',
@@ -665,41 +780,10 @@ service cloud.firestore {
           'delayCutAmount', 'netPayout',
           'createdAt', 'updatedAt', 'createdBy', 'createdByName'
         ]) &&
-        isOptionalString(data, 'id', 1, 128) &&
-        isOptionalString(data, 'taskId', 1, 128) &&
-        isRequiredString(data, 'title', 1, 200) &&
-        isOptionalString(data, 'description', 0, 5000) &&
-        isRequiredString(data, 'assignedTo', 1, 128) &&
-        isOptionalString(data, 'assignedToName', 0, 120) &&
-        isOptionalString(data, 'assignedToEmployeeId', 0, 64) &&
-        isOptionalString(data, 'serviceCategory', 0, 100) &&
-        (!( 'priority' in data ) || data.priority in ['low', 'medium', 'high', 'urgent']) &&
-        data.status in ['pending', 'in_progress', 'submitted', 'completed', 'cancelled', 'overdue'] &&
-        isOptionalString(data, 'startDate', 0, 40) &&
-        isOptionalTimestampOrDateStr(data, 'deadline', 40) &&
-        isOptionalString(data, 'instructions', 0, 5000) &&
-        isOptionalMap(data, 'serviceFields', 50) &&
-        isOptionalList(data, 'referenceAttachments', 20) &&
-        isOptionalTimestamp(data, 'startedAt') &&
-        isOptionalTimestamp(data, 'submittedAt') &&
-        isOptionalTimestamp(data, 'completedAt') &&
-        isOptionalTimestamp(data, 'cancelledAt') &&
-        isOptionalString(data, 'latestSubmissionId', 0, 128) &&
-        isOptionalList(data, 'history', 100) &&
-        isOptionalNumberInRange(data, 'taskPrice', 0, 10000000) &&
-        (!('currency' in data) || data.currency == null || data.currency == 'INR') &&
-        isOptionalChecklist(data, 'checklist', 40) &&
-        isOptionalNumberInRange(data, 'checklistTotal', 0, 10000000) &&
-        isOptionalNumberInRange(data, 'totalTaskValue', 0, 20000000) &&
-        isOptionalNumberInRange(data, 'delayPenaltyPercent', 0, 100) &&
-        isOptionalNumberInRange(data, 'delayGraceMinutes', 0, 10080) &&
-        isOptionalListOrNull(data, 'delayTiers', 10) &&
-        isOptionalNumberInRange(data, 'delayCutAmount', 0, 20000000) &&
-        isOptionalNumberInRange(data, 'netPayout', 0, 20000000) &&
-        isOptionalTimestamp(data, 'createdAt') &&
-        isOptionalTimestamp(data, 'updatedAt') &&
-        isOptionalString(data, 'createdBy', 1, 128) &&
-        isOptionalString(data, 'createdByName', 0, 120);
+        isValidTaskCore(data) &&
+        isValidTaskDetails(data) &&
+        isValidTaskTimestamps(data) &&
+        isValidTaskPricing(data);
     }
 
     function isValidTaskSubmission(data) {
@@ -1121,43 +1205,7 @@ service cloud.firestore {
         hasRequiredFields(['title', 'assignedTo', 'status', 'createdAt', 'createdBy']);
 
       allow update: if isValidTask(request.resource.data) && (
-        isCEO() || (
-          isActiveUser() &&
-          resource.data.assignedTo == request.auth.uid &&
-          areImmutableFieldsUnchanged([
-            'id', 'taskId', 'title', 'description', 'assignedTo',
-            'assignedToName', 'assignedToEmployeeId', 'serviceCategory',
-            'priority', 'startDate', 'deadline', 'instructions', 'serviceFields',
-            'referenceAttachments', 'createdAt', 'createdBy', 'createdByName',
-            'cancelledAt', 'completedAt',
-            'taskPrice', 'currency', 'checklistTotal', 'totalTaskValue',
-            'delayPenaltyPercent', 'delayGraceMinutes', 'delayTiers',
-            'delayCutAmount', 'netPayout'
-          ]) && (
-            // Transition: pending -> in_progress (start task)
-            (
-              resource.data.status == 'pending' &&
-              request.resource.data.status == 'in_progress' &&
-              request.resource.data.startedAt == request.time &&
-              onlyChangedKeys(['status', 'startedAt', 'updatedAt', 'history'])
-            ) ||
-            // Checklist progress update while task is in_progress (status unchanged)
-            (
-              resource.data.status == 'in_progress' &&
-              request.resource.data.status == 'in_progress' &&
-              onlyChangedKeys(['checklist', 'updatedAt', 'history']) &&
-              isChecklistSizeUnchanged()
-            ) ||
-            // Transition: in_progress -> submitted (submit task)
-            (
-              resource.data.status == 'in_progress' &&
-              request.resource.data.status == 'submitted' &&
-              request.resource.data.submittedAt == request.time &&
-              onlyChangedKeys(['status', 'submittedAt', 'latestSubmissionId', 'checklist', 'updatedAt', 'history']) &&
-              isChecklistSizeUnchanged()
-            )
-          )
-        )
+        isCEO() || isEmployeeTaskUpdate()
       );
 
       allow delete: if isCEO();

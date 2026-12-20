@@ -1405,3 +1405,629 @@
     max-width: 88%;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ARANEA DEN CONNECT — 1:1 DARK LUXURY & LIGHT DESIGN SYSTEM (matches v1.0.5 APK)
+   Urbanist font · Near-black #080808 · Deep burgundy #390B12 · Akira Red #DF2531
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.shell[data-theme='dark'],
+.authShell[data-theme='dark'] {
+  --c-bg: #080808;
+  --c-surface: #141414;
+  --c-elevated: #1c1c1e;
+  --c-border: rgba(255, 255, 255, 0.09);
+  --c-border-strong: rgba(255, 255, 255, 0.16);
+  --c-text: #f5f3f1;
+  --c-text-muted: #9e9a98;
+  --c-text-subtle: #787473;
+  --c-accent: #df2531;
+  --c-accent-hover: #c81e28;
+  --c-accent-soft: rgba(223, 37, 49, 0.16);
+  --c-accent-border: rgba(223, 37, 49, 0.45);
+  --c-success: #22c55e;
+  --c-success-soft: rgba(22, 163, 74, 0.16);
+  --c-warning: #f59e0b;
+  --c-warning-soft: rgba(245, 158, 11, 0.16);
+  --c-info: #60a5fa;
+  --c-info-soft: rgba(59, 130, 246, 0.16);
+  --c-danger: #ff6b73;
+  --c-danger-soft: rgba(223, 37, 49, 0.18);
+  --c-radius: 16px;
+  --c-radius-sm: 12px;
+  --c-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --c-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+  font-family: 'Urbanist', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #080808;
+  background-image:
+    radial-gradient(circle at 8% 4%, rgba(223, 37, 49, 0.16) 0%, rgba(57, 11, 18, 0.09) 34%, transparent 62%),
+    radial-gradient(circle at 96% 96%, rgba(223, 37, 49, 0.12) 0%, rgba(40, 6, 11, 0.06) 36%, transparent 64%);
+  background-attachment: fixed;
+  color: var(--c-text);
+}
+
+.shell[data-theme='light'],
+.authShell[data-theme='light'] {
+  --c-bg: #f7f5f3;
+  --c-surface: #ffffff;
+  --c-elevated: #f1eeeb;
+  --c-border: #e5e0dc;
+  --c-border-strong: #d4cdc7;
+  --c-text: #151517;
+  --c-text-muted: #625d5a;
+  --c-text-subtle: #827c78;
+  --c-accent: #df2531;
+  --c-accent-hover: #b91c26;
+  --c-accent-soft: #fdebed;
+  --c-accent-border: rgba(223, 37, 49, 0.35);
+  --c-success: #15803d;
+  --c-success-soft: #ecfdf3;
+  --c-warning: #b45309;
+  --c-warning-soft: #fffbeb;
+  --c-info: #1d4ed8;
+  --c-info-soft: #eff6ff;
+  --c-danger: #c81e24;
+  --c-danger-soft: #fdebed;
+  --c-radius: 16px;
+  --c-radius-sm: 12px;
+  font-family: 'Urbanist', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f7f5f3;
+  color: var(--c-text);
+}
+
+/* Override hardcoded light colors inside dark mode so EVERY component matches the app */
+.shell[data-theme='dark'] .topbar,
+.shell[data-theme='dark'] .sidebar,
+.shell[data-theme='dark'] .panel,
+.shell[data-theme='dark'] .statItem,
+.shell[data-theme='dark'] .modal,
+.shell[data-theme='dark'] .notifPanel,
+.shell[data-theme='dark'] .chatShell,
+.shell[data-theme='dark'] .chatSidebar,
+.shell[data-theme='dark'] .chatHeader,
+.shell[data-theme='dark'] .chatComposer,
+.shell[data-theme='dark'] .taskRow,
+.shell[data-theme='dark'] .drawer {
+  background: var(--c-surface);
+  color: var(--c-text);
+  border-color: var(--c-border);
+}
+
+.shell[data-theme='dark'] .chatMain {
+  background: #0c0c0d;
+}
+
+.shell[data-theme='dark'] .msgBubble {
+  background: #1c1c1e;
+  color: #f5f3f1;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.shell[data-theme='dark'] .msgBubbleMine {
+  background: linear-gradient(135deg, #df2531, #8b0f1a);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.shell[data-theme='dark'] .convItem {
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+.shell[data-theme='dark'] .convItem:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.shell[data-theme='dark'] .convItemActive {
+  background: rgba(223, 37, 49, 0.14);
+}
+
+.shell[data-theme='dark'] .input,
+.authShell[data-theme='dark'] .input,
+.shell[data-theme='dark'] .select,
+.shell[data-theme='dark'] .textarea {
+  background: #161618;
+  color: #f5f3f1;
+  border-color: rgba(255, 255, 255, 0.12);
+  border-radius: 13px;
+}
+
+.shell[data-theme='dark'] .input::placeholder,
+.authShell[data-theme='dark'] .input::placeholder,
+.shell[data-theme='dark'] .textarea::placeholder {
+  color: #6d6967;
+}
+
+.shell[data-theme='dark'] .label,
+.authShell[data-theme='dark'] .label {
+  color: #d6d2cf;
+}
+
+.shell[data-theme='dark'] .btnSecondary,
+.authShell[data-theme='dark'] .btnSecondary,
+.shell[data-theme='dark'] .iconBtn {
+  background: #19191b;
+  color: #f5f3f1;
+  border-color: rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+}
+
+.shell[data-theme='dark'] .btnSecondary:hover,
+.authShell[data-theme='dark'] .btnSecondary:hover,
+.shell[data-theme='dark'] .iconBtn:hover {
+  background: #232326;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.shell[data-theme='dark'] .btnGhost,
+.authShell[data-theme='dark'] .btnGhost {
+  color: #c8c4c1;
+}
+
+.shell[data-theme='dark'] .btnDark {
+  background: #df2531;
+  color: #ffffff;
+  border-color: #df2531;
+}
+
+.shell[data-theme='dark'] .pageSubtitle,
+.shell[data-theme='dark'] .helperText,
+.shell[data-theme='dark'] .taskRowMeta,
+.shell[data-theme='dark'] .statLabel,
+.shell[data-theme='dark'] .timelineMuted,
+.authShell[data-theme='dark'] .authSub {
+  color: var(--c-text-muted);
+}
+
+.shell[data-theme='dark'] .notifItem {
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+.shell[data-theme='dark'] .notifItemUnread {
+  background: rgba(223, 37, 49, 0.09);
+}
+
+.shell[data-theme='dark'] .emptyState {
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: var(--c-text-muted);
+}
+
+.shell[data-theme='dark'] .table th {
+  color: var(--c-text-muted);
+  border-bottom-color: var(--c-border);
+}
+
+.shell[data-theme='dark'] .table td {
+  color: var(--c-text);
+  border-bottom-color: rgba(255, 255, 255, 0.05);
+}
+
+/* ── Signature Glowing Akira Red Pill Button (matches AdGlowButton) ── */
+.adGlowBtn,
+.btnPrimary {
+  background: linear-gradient(180deg, #df2531 0%, #8b0f1a 100%);
+  color: #ffffff;
+  border: 0.8px solid rgba(255, 107, 115, 0.35);
+  border-radius: 999px;
+  font-family: 'Urbanist', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 22px rgba(223, 37, 49, 0.36);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, opacity 0.2s ease;
+}
+
+.adGlowBtn::after,
+.btnPrimary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.24) 50%, transparent 65%);
+  transform: translateX(-140%);
+  animation: adBtnSheen 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.adGlowBtn:hover,
+.btnPrimary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(223, 37, 49, 0.5);
+}
+
+.adGlowBtn:active,
+.btnPrimary:active {
+  transform: scale(0.962);
+}
+
+@keyframes adBtnSheen {
+  0% { transform: translateX(-140%); }
+  32%, 100% { transform: translateX(140%); }
+}
+
+/* ── Login Screen (1:1 mirror of Flutter login_screen.dart) ── */
+.authShell {
+  min-height: 100dvh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  overflow: hidden;
+}
+
+.authThemeCorner {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: 16px;
+  z-index: 20;
+}
+
+.authCardClean {
+  width: 100%;
+  max-width: 400px;
+  position: relative;
+  z-index: 2;
+  animation: adFadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.authBrandLogo {
+  width: 224px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.authConnectRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+  margin-bottom: 34px;
+}
+
+.authConnectLineLeft {
+  width: 36px;
+  height: 1.4px;
+  background: linear-gradient(90deg, transparent, #df2531);
+}
+
+.authConnectLineRight {
+  width: 36px;
+  height: 1.4px;
+  background: linear-gradient(90deg, #df2531, transparent);
+}
+
+.authConnectText {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.38em;
+  padding-left: 0.38em;
+  color: var(--c-text);
+}
+
+.authGoogleBtn {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: 'Urbanist', sans-serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-text);
+  transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.authGoogleBtn:active {
+  transform: scale(0.97);
+}
+
+.authInputWrap {
+  position: relative;
+}
+
+.authEyeBtn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+}
+
+/* ── Theme Toggle / Header Utility Pills ── */
+.adHeaderBtn {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.adHeaderBtn:hover {
+  border-color: var(--c-accent-border);
+}
+
+.adHeaderBtn:active {
+  transform: scale(0.92);
+}
+
+.adBrandTopLogo {
+  height: 24px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.adBrandTopSub {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--c-text-muted);
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+/* ── Employee Hero Current Task Card (1:1 mirror of employee_shell.dart) ── */
+.adHeroCard {
+  padding: 20px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #7d1120 0%, #3e0810 55%, #1a090c 100%);
+  border: 1px solid rgba(223, 37, 49, 0.5);
+  box-shadow: 0 12px 32px rgba(223, 37, 49, 0.24);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  color: #ffffff;
+  font-family: 'Urbanist', sans-serif;
+  animation: adFadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.adHeroCard:active {
+  transform: scale(0.972);
+}
+
+.adHeroArrow {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.adPillRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.adEarnPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(10, 46, 26, 0.85);
+  border: 1px solid rgba(34, 197, 94, 0.65);
+  color: #86efac;
+}
+
+.adEarnPillCut {
+  background: rgba(74, 10, 15, 0.88);
+  border-color: rgba(223, 37, 49, 0.85);
+  color: #ffb4ab;
+}
+
+.adTimerPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* ── Editorial Inline Vertical-Divider KPI Strip ── */
+.adInlineStrip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 18px;
+  padding: 14px 6px;
+  animation: adFadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.adInlineStat {
+  border: none;
+  background: transparent;
+  padding: 4px 6px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--c-text);
+  font-family: 'Urbanist', sans-serif;
+  border-right: 1px solid var(--c-border);
+}
+
+.adInlineStat:last-child {
+  border-right: none;
+}
+
+.adInlineStatVal {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.adInlineStatLabel {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--c-text-muted);
+  margin-top: 2px;
+}
+
+.adQuoteCard {
+  width: 100%;
+  text-align: left;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--c-surface);
+  border: 1px solid rgba(223, 37, 49, 0.28);
+  display: flex;
+  gap: 12px;
+  cursor: pointer;
+  color: var(--c-text);
+  font-family: 'Urbanist', sans-serif;
+}
+
+.adQuoteBar {
+  width: 3px;
+  border-radius: 2px;
+  background: #df2531;
+  flex-shrink: 0;
+}
+
+/* ── Mobile Bottom Navigation Bar (1:1 mirror of Flutter AdBottomNav) ── */
+.adBottomNav {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sidebar,
+  .mobileMenuBtn {
+    display: none !important;
+  }
+
+  .mainWrap {
+    margin-left: 0 !important;
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+
+  .adBottomNav {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    background: var(--c-surface);
+    border-top: 1px solid var(--c-border);
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .adBottomNavBtn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 4px;
+    cursor: pointer;
+    color: var(--c-text-muted);
+    font-family: 'Urbanist', sans-serif;
+    position: relative;
+  }
+
+  .adBottomNavPill {
+    width: 38px;
+    height: 30px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s ease, box-shadow 0.24s ease, color 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .adBottomNavBtnActive {
+    color: var(--c-text);
+  }
+
+  .adBottomNavBtnActive .adBottomNavPill {
+    width: 50px;
+    background: rgba(223, 37, 49, 0.2);
+    color: #df2531;
+    box-shadow: 0 0 14px rgba(223, 37, 49, 0.26);
+    transform: scale(1.08);
+  }
+
+  .adBottomNavLabel {
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .adBottomNavBadge {
+    position: absolute;
+    top: -2px;
+    right: calc(50% - 26px);
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #df2531;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 10px rgba(223, 37, 49, 0.5);
+  }
+
+  .content {
+    padding: 16px 16px 24px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adGlowBtn::after,
+  .btnPrimary::after,
+  .adHeroCard,
+  .adInlineStrip,
+  .authCardClean {
+    animation: none !important;
+  }
+}

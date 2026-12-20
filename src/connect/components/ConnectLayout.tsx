@@ -4,8 +4,9 @@ import { useConnectAuth } from '../AuthContext';
 import { NotificationItem } from '../types';
 import { formatDateTime, markNotificationRead, updateProfilePhoto } from '../dataService';
 import { uploadAttachment } from '../uploads';
-import { IconBell, IconLogOut, IconMenu, IconX, IconUpload } from './Icons';
+import { IconBell, IconLogOut, IconX, IconUpload } from './Icons';
 import { NotificationPrefsModal } from './NotificationPrefsModal';
+import { useConnectTheme } from '../theme';
 
 export interface NavItem {
   id: string;
@@ -25,7 +26,7 @@ interface ConnectLayoutProps {
 }
 
 export const ConnectLayout: React.FC<ConnectLayoutProps> = ({
-  pageTitle,
+  pageTitle: _pageTitle,
   navItems,
   activeTab,
   onSelectTab,
@@ -34,6 +35,7 @@ export const ConnectLayout: React.FC<ConnectLayoutProps> = ({
   children,
 }) => {
   const { firebaseUser, account, employee, role, logout, refreshProfile } = useConnectAuth();
+  const [theme, toggleTheme] = useConnectTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -73,17 +75,14 @@ export const ConnectLayout: React.FC<ConnectLayoutProps> = ({
   };
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-theme={theme}>
       {sidebarOpen && <div className={styles.sidebarBackdrop} onClick={() => setSidebarOpen(false)} />}
 
       <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ''}`}>
         <div className={styles.brandRow}>
-          <span className={styles.brandMark}>
-            A<span className={styles.brandMarkAccent}>D</span>
-          </span>
-          <div style={{ flex: 1 }}>
-            <div className={styles.brandTitle}>Aranea Connect</div>
-            <div className={styles.brandSub}>{role === 'ceo' ? 'CEO Console' : 'Employee Portal'}</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <img src="/ad-connect-logo.png" alt="Aranea Den" className={styles.adBrandTopLogo} />
+            <div className={styles.adBrandTopSub} style={{ marginTop: 4 }}>ARANEA DEN CONNECT</div>
           </div>
           <button
             type="button"
@@ -148,30 +147,54 @@ export const ConnectLayout: React.FC<ConnectLayoutProps> = ({
       <div className={styles.mainWrap}>
         <header className={styles.topbar}>
           <div className={styles.topbarLeft}>
-            <button
-              type="button"
-              className={styles.mobileMenuBtn}
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
-            >
-              <IconMenu size={18} />
-            </button>
-            <h1 className={styles.topbarTitle}>{pageTitle}</h1>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <img src="/ad-connect-logo.png" alt="Aranea Den" className={styles.adBrandTopLogo} />
+              <span className={styles.adBrandTopSub}>ARANEA DEN CONNECT</span>
+            </div>
           </div>
 
-          <div className={styles.topbarRight}>
+          <div className={styles.topbarRight} style={{ gap: 6 }}>
             <button
               type="button"
-              className={styles.iconBtn}
+              className={styles.adHeaderBtn}
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            >
+              {theme === 'dark' ? (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className={styles.adHeaderBtn}
               onClick={() => setNotifOpen((v) => !v)}
               aria-label="Notifications"
             >
-              <IconBell size={16} />
+              <IconBell size={17} />
               {unreadCount > 0 && <span className={styles.notifDot} />}
             </button>
 
-            <button type="button" className={styles.btnSecondary} onClick={() => setProfileOpen(true)}>
-              Profile
+            <button
+              type="button"
+              className={styles.adHeaderBtn}
+              onClick={() => {
+                if (window.confirm('Sign out of Aranea Den Connect?')) {
+                  logout();
+                }
+              }}
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <IconLogOut size={16} />
             </button>
           </div>
 
@@ -208,6 +231,29 @@ export const ConnectLayout: React.FC<ConnectLayoutProps> = ({
 
         <main className={styles.content}>{children}</main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar (1:1 mirror of Flutter AdBottomNav) */}
+      <nav className={styles.adBottomNav} aria-label="Main navigation">
+        {navItems.slice(0, 5).map((item) => {
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`${styles.adBottomNavBtn} ${active ? styles.adBottomNavBtnActive : ''}`}
+              onClick={() => onSelectTab(item.id)}
+            >
+              <span className={styles.adBottomNavPill}>{item.icon}</span>
+              {typeof item.badge === 'number' && item.badge > 0 && (
+                <span className={styles.adBottomNavBadge}>
+                  {item.badge > 99 ? '99+' : item.badge}
+                </span>
+              )}
+              <span className={styles.adBottomNavLabel}>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {profileOpen && (
         <div className={styles.overlay} onClick={() => setProfileOpen(false)}>

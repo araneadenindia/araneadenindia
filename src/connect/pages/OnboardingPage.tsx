@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import styles from '../connect.module.css';
 import { useConnectAuth } from '../AuthContext';
+import { useConnectTheme } from '../theme';
 import { completeEmployeeOnboarding } from '../dataService';
 import { uploadAttachment } from '../uploads';
 import { IconUpload } from '../components/Icons';
@@ -102,18 +103,14 @@ export const OnboardingPage: React.FC = () => {
     .map((p) => p[0]?.toUpperCase())
     .join('');
 
+  const [theme] = useConnectTheme();
   return (
-    <div className={styles.authShell}>
-      <div className={`${styles.authCard} ${styles.onboardingCard}`}>
+    <div className={styles.authShell} data-theme={theme}>
+      <div className={`${styles.authCardClean} ${styles.onboardingCard}`} style={{ background: 'var(--c-surface)', border: '1px solid var(--c-border)', borderRadius: 20, padding: 24 }}>
         <div className={styles.authLogoRow} style={{ justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span className={styles.brandMark}>
-              A<span className={styles.brandMarkAccent}>D</span>
-            </span>
-            <div>
-              <div className={styles.brandTitle}>Aranea Connect</div>
-              <div className={styles.brandSub}>First-Time Setup · Step {step} of 2</div>
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <img src="/ad-connect-logo.png" alt="Aranea Den" style={{ height: 24, width: 'auto', objectFit: 'contain' }} />
+            <div className={styles.adBrandTopSub}>First-Time Setup · Step {step} of 2</div>
           </div>
           <button type="button" className={styles.btnGhost} onClick={logout}>
             Sign out

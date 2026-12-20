@@ -198,6 +198,7 @@ export interface OrgEvent {
   startTime: string; // HH:mm
   endTime: string; // HH:mm
   venueOrLink: string;
+  posterUrl?: string;
   audienceType: 'all' | 'selected';
   targetEmployeeIds: string[];
   createdBy: string;

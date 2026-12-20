@@ -43,6 +43,42 @@ export const EmployeeDashboard: React.FC = () => {
   const [activeCall, setActiveCall] = useState<{ call: CallSession; isIncoming: boolean } | null>(null);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [adjustments, setAdjustments] = useState<PaymentAdjustment[]>([]);
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [quoteIdx, setQuoteIdx] = useState<number>(() => new Date().getDate() % 8);
+
+  const QUOTES = useMemo(
+    () => [
+      ['Small consistent steps build extraordinary careers.', 'Aranea Den'],
+      ['Focus on progress, not perfection. Keep shipping.', 'Daily Motivation'],
+      ['Your work today shapes what we become tomorrow.', 'Team Aranea'],
+      ['Clarity beats speed. Excellence beats noise.', 'Studio Principle'],
+      ['Discipline turns goals into finished deliverables.', 'Mindset'],
+      ['Every great build starts with one focused hour.', 'Focus'],
+      ['One task finished cleanly beats ten half-done.', 'Execution'],
+      ['Let the quality of your work speak louder than words.', 'Impact'],
+    ],
+    []
+  );
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const formatTimeLeft = (deadlineValue: any): string => {
+    const d = deadlineValue?.toDate ? deadlineValue.toDate() : new Date(deadlineValue);
+    if (!d || Number.isNaN(d.getTime())) return '';
+    const diffMs = d.getTime() - now.getTime();
+    const overdue = diffMs < 0;
+    const abs = Math.abs(Math.floor(diffMs / 1000));
+    const days = Math.floor(abs / 86400);
+    const hrs = Math.floor((abs % 86400) / 3600);
+    const mins = Math.floor((abs % 3600) / 60);
+    const secs = abs % 60;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const core = days > 0 ? `${days}d ${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s` : `${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
+    return overdue ? `Overdue by ${core}` : `Time left: ${core}`;
+  };
 
   const me: ParticipantSnapshot = useMemo(
     () => ({
@@ -203,120 +239,197 @@ export const EmployeeDashboard: React.FC = () => {
         if (n.taskId) setSelectedTaskId(n.taskId);
       }}
     >
-      {tab === 'overview' && (
-        <>
-          <div className={styles.pageHeader}>
+      {tab === 'overview' && (() => {
+        const activeTask =
+          tasks.find((t) => t.status === 'in_progress') ||
+          tasks.find((t) => t.status === 'pending') ||
+          null;
+        const activeTaskPayout = activeTask ? computeTaskPayout(activeTask, now) : null;
+        const activeTaskCut = Boolean(activeTaskPayout && activeTaskPayout.isDelayed && activeTaskPayout.cutAmount > 0);
+        const activeTasks = tasks.filter((t) => t.status === 'in_progress' || t.status === 'pending');
+        const firstName = displayName.split(' ')[0] || 'Member';
+        return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {/* Greeting Row matching Flutter employee_shell.dart */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {me.photoURL ? (
+              <img src={me.photoURL} alt={displayName} className={styles.avatar} style={{ width: 46, height: 46, border: '1.5px solid rgba(223,37,49,0.5)' }} />
+            ) : (
+              <span className={styles.avatar} style={{ width: 46, height: 46, fontSize: 18, background: '#390b12', color: '#ff6b73' }}>
+                {firstName[0]?.toUpperCase()}
+              </span>
+            )}
             <div>
-              <h2 className={styles.pageTitle}>Welcome back, {displayName.split(' ')[0]}</h2>
-              <p className={styles.pageSubtitle}>{formattedToday} · {employee?.employeeId || 'Employee'}</p>
+              <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.15 }}>Hi, {firstName}</div>
+              <div className={styles.helperText}>{employee?.employeeId || 'Team Member'} · {formattedToday}</div>
             </div>
-            <button type="button" className={styles.btnSecondary} onClick={() => setTab('tasks')}>
-              View all tasks
+          </div>
+
+          {/* Current Task Hero Card (1:1 mirror of Flutter employee_shell.dart) */}
+          <button
+            type="button"
+            className={styles.adHeroCard}
+            onClick={() => activeTask && setSelectedTaskId(activeTask.id)}
+          >
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: '#ffd6d9' }}>
+                {activeTask ? 'Current Task' : 'All Caught Up'}
+              </div>
+              <div style={{ fontSize: 20, fontWeight: 700, marginTop: 6, lineHeight: 1.2 }}>
+                {activeTask ? activeTask.title : 'No active task assigned right now.'}
+              </div>
+              {activeTask && (
+                <>
+                  <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.75)', marginTop: 5 }}>
+                    {getServiceConfig(activeTask.serviceCategory).shortLabel} · {activeTask.status === 'in_progress' ? 'In Progress' : 'Ready to start'}
+                  </div>
+                  <div className={styles.adPillRow}>
+                    {activeTaskPayout && activeTaskPayout.totalValue > 0 && (
+                      <span className={`${styles.adEarnPill} ${activeTaskCut ? styles.adEarnPillCut : ''}`}>
+                        {activeTaskCut
+                          ? `₹${Math.round(activeTaskPayout.netPayout)} (-₹${Math.round(activeTaskPayout.cutAmount)})`
+                          : `Earn ₹${Math.round(activeTaskPayout.totalValue)}`}
+                      </span>
+                    )}
+                    {activeTask.deadline && (
+                      <span className={styles.adTimerPill}>
+                        {formatTimeLeft(activeTask.deadline)}
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+            <span className={styles.adHeroArrow} aria-hidden="true">→</span>
+          </button>
+
+          {/* Editorial 4-Column Inline KPI Strip */}
+          <div className={styles.adInlineStrip}>
+            <button type="button" className={styles.adInlineStat} onClick={() => setTab('tasks')}>
+              <div className={styles.adInlineStatVal}>{stats.assignedToday}</div>
+              <div className={styles.adInlineStatLabel}>Today</div>
+            </button>
+            <button type="button" className={styles.adInlineStat} onClick={() => { setTaskFilter('pending'); setTab('tasks'); }}>
+              <div className={styles.adInlineStatVal}>{stats.pending}</div>
+              <div className={styles.adInlineStatLabel}>Pending</div>
+            </button>
+            <button type="button" className={styles.adInlineStat} onClick={() => { setTaskFilter('in_progress'); setTab('tasks'); }}>
+              <div className={styles.adInlineStatVal}>{stats.inProgress}</div>
+              <div className={styles.adInlineStatLabel}>Active</div>
+            </button>
+            <button type="button" className={styles.adInlineStat} onClick={() => setTab('tasks')}>
+              <div className={styles.adInlineStatVal} style={{ color: '#22c55e', fontSize: 17 }}>
+                ₹{Math.round(stats.activeEarn).toLocaleString('en-IN')}
+              </div>
+              <div className={styles.adInlineStatLabel}>To Earn</div>
             </button>
           </div>
 
-          <div className={styles.statsGrid}>
-            <div className={styles.statItem}>
-              <div className={styles.statLabel}>Assigned Today</div>
-              <div className={styles.statValue}>{stats.assignedToday}</div>
+          {/* Active Tasks with live countdown & ₹ earnings */}
+          <section className={styles.panel}>
+            <div className={styles.sectionHeader}>
+              <h3 className={styles.sectionTitle}>My Tasks & Time Left</h3>
+              <button type="button" className={styles.btnGhost} style={{ color: '#df2531', fontWeight: 700 }} onClick={() => setTab('tasks')}>
+                See all
+              </button>
             </div>
-            <div className={styles.statItem}>
-              <div className={styles.statLabel}>Pending</div>
-              <div className={styles.statValue}>{stats.pending}</div>
-            </div>
-            <div className={styles.statItem}>
-              <div className={styles.statLabel}>In Progress</div>
-              <div className={styles.statValue}>{stats.inProgress}</div>
-            </div>
-            <div className={styles.statItem}>
-              <div className={styles.statLabel}>Submitted</div>
-              <div className={styles.statValue}>{stats.submitted}</div>
-            </div>
-            <div className={styles.statItem}>
-              <div className={styles.statLabel}>Overdue</div>
-              <div className={`${styles.statValue} ${stats.overdue > 0 ? styles.statValueAlert : ''}`}>
-                {stats.overdue}
-              </div>
-            </div>
-            <div className={styles.statItem}>
-              <div className={styles.statLabel}>To Earn</div>
-              <div className={styles.statValue} style={{ color: '#16a34a' }}>
-                ₹{Math.round(stats.activeEarn).toLocaleString('en-IN')}
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.splitGrid}>
-            <section className={styles.panel}>
-              <div className={styles.sectionHeader}>
-                <h3 className={styles.sectionTitle}>Active & Assigned Tasks</h3>
-                <button type="button" className={styles.btnGhost} onClick={() => setTab('tasks')}>
-                  See all
-                </button>
-              </div>
-              {tasks.length === 0 ? (
-                <div className={styles.emptyState}>No tasks assigned yet. New tasks from leadership will appear here.</div>
-              ) : (
-                <div className={styles.listStack}>{tasks.slice(0, 6).map(renderTaskRow)}</div>
-              )}
-            </section>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <section className={styles.panel}>
-                <div className={styles.sectionHeader}>
-                  <h3 className={styles.sectionTitle}>Upcoming Events</h3>
-                </div>
-                {upcomingEvents.length === 0 ? (
-                  <div className={styles.emptyState}>No upcoming events scheduled.</div>
-                ) : (
-                  <div className={styles.listStack}>
-                    {upcomingEvents.slice(0, 4).map((ev) => (
-                      <div key={ev.id} style={{ padding: '10px 0', borderBottom: '1px solid #f4f4f5' }}>
-                        <div style={{ fontWeight: 600, fontSize: 13.5 }}>{ev.title}</div>
-                        <div className={styles.helperText}>
-                          {ev.date} · {ev.startTime}–{ev.endTime}
-                        </div>
-                        {ev.venueOrLink && (
-                          <div className={styles.helperText} style={{ marginTop: 2 }}>
-                            {/^https?:\/\//i.test(ev.venueOrLink) ? (
-                              <a href={ev.venueOrLink} target="_blank" rel="noreferrer" style={{ color: '#c81e24' }}>
-                                Join meeting link
-                              </a>
-                            ) : (
-                              ev.venueOrLink
-                            )}
-                          </div>
+            {activeTasks.length === 0 ? (
+              <div className={styles.emptyState}>No pending or active tasks right now.</div>
+            ) : (
+              <div className={styles.listStack}>
+                {activeTasks.slice(0, 6).map((t) => {
+                  const overdue = isTaskOverdue(t, now);
+                  const p = computeTaskPayout(t, now);
+                  const hasCut = p.isDelayed && p.cutAmount > 0;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`${styles.taskRow} ${overdue ? styles.taskRowOverdue : ''}`}
+                      onClick={() => setSelectedTaskId(t.id)}
+                      style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <span className={styles.taskRowTitle}>{t.title}</span>
+                        <TaskStatusBadge status={t.status} overdue={overdue} />
+                      </div>
+                      <div className={styles.taskRowMeta}>
+                        <span>{getServiceConfig(t.serviceCategory).shortLabel}</span>
+                        <span>·</span>
+                        <span>{t.priority.toUpperCase()}</span>
+                        {t.checklist && t.checklist.length > 0 && (
+                          <>
+                            <span>·</span>
+                            <span>{t.checklist.filter((c) => c.completed).length}/{t.checklist.length} subtasks</span>
+                          </>
                         )}
                       </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-
-              <section className={styles.panel}>
-                <div className={styles.sectionHeader}>
-                  <h3 className={styles.sectionTitle}>Recent Activity</h3>
-                </div>
-                {activities.length === 0 ? (
-                  <div className={styles.emptyState}>Your recent actions will show up here.</div>
-                ) : (
-                  <div className={styles.timeline}>
-                    {activities.slice(0, 5).map((a) => (
-                      <div key={a.id} className={styles.timelineItem}>
-                        <span className={styles.timelineDot} />
-                        <div>
-                          <div style={{ fontSize: 13 }}>{a.details}</div>
-                          <div className={styles.timelineMuted}>{formatDateTime(a.timestamp)}</div>
-                        </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {p.totalValue > 0 && (
+                          <span className={`${styles.adEarnPill} ${hasCut ? styles.adEarnPillCut : ''}`}>
+                            {hasCut
+                              ? `₹${Math.round(p.netPayout)} (-₹${Math.round(p.cutAmount)} cut)`
+                              : `Earn ₹${Math.round(p.totalValue)}`}
+                          </span>
+                        )}
+                        {t.deadline && (
+                          <span className={styles.adTimerPill} style={{ color: overdue ? '#ffb4ab' : 'var(--c-text)', background: overdue ? 'rgba(223,37,49,0.2)' : 'rgba(128,128,128,0.12)', borderColor: overdue ? '#df2531' : 'var(--c-border)' }}>
+                            {formatTimeLeft(t.deadline)}
+                          </span>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                )}
-              </section>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Upcoming Events */}
+          <section className={styles.panel}>
+            <div className={styles.sectionHeader}>
+              <h3 className={styles.sectionTitle}>Upcoming Events</h3>
             </div>
-          </div>
-        </>
-      )}
+            {upcomingEvents.length === 0 ? (
+              <div className={styles.emptyState}>No upcoming events scheduled.</div>
+            ) : (
+              <div className={styles.listStack}>
+                {upcomingEvents.slice(0, 3).map((ev) => (
+                  <div key={ev.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--c-border)' }}>
+                    <img
+                      src={ev.posterUrl || '/ad-connect-logo.png'}
+                      alt={ev.title}
+                      style={{ width: 48, height: 48, borderRadius: 12, objectFit: ev.posterUrl ? 'cover' : 'contain', background: '#390b12', padding: ev.posterUrl ? 0 : 6, flexShrink: 0 }}
+                    />
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontWeight: 700, fontSize: 14 }}>{ev.title}</div>
+                      <div className={styles.helperText}>{ev.date} · {ev.startTime} · {ev.venueOrLink || 'Details inside'}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Daily Motivational Quote Card (tap to cycle!) */}
+          <button
+            type="button"
+            className={styles.adQuoteCard}
+            onClick={() => setQuoteIdx((i) => (i + 1) % QUOTES.length)}
+          >
+            <span className={styles.adQuoteBar} />
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontStyle: 'italic', fontWeight: 600, lineHeight: 1.4 }}>
+                "{QUOTES[quoteIdx][0]}"
+              </div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#df2531', marginTop: 6 }}>
+                — {QUOTES[quoteIdx][1]}
+              </div>
+            </div>
+          </button>
+        </div>
+        );
+      })()}
 
       {tab === 'tasks' && (
         <>

@@ -3,6 +3,7 @@ import styles from '../connect.module.css';
 import { useConnectAuth } from '../AuthContext';
 import { ActivityLog, CallSession, Conversation, EmployeeProfile, NotificationItem, OrgEvent, ParticipantSnapshot, PaymentAdjustment, PaymentRecord, TaskItem } from '../types';
 import {
+  computeTaskPayout,
   formatDateTime,
   isTaskOverdue,
   subscribeActivityLogs,
@@ -103,7 +104,10 @@ export const EmployeeDashboard: React.FC = () => {
     const inProgress = tasks.filter((t) => t.status === 'in_progress').length;
     const submitted = tasks.filter((t) => t.status === 'submitted').length;
     const overdue = tasks.filter((t) => isTaskOverdue(t)).length;
-    return { assignedToday, pending, inProgress, submitted, overdue };
+    const activeEarn = tasks
+      .filter((t) => t.status === 'pending' || t.status === 'in_progress')
+      .reduce((sum, t) => sum + computeTaskPayout(t).netPayout, 0);
+    return { assignedToday, pending, inProgress, submitted, overdue, activeEarn };
   }, [tasks, today]);
 
   const upcomingEvents = useMemo(
@@ -140,6 +144,9 @@ export const EmployeeDashboard: React.FC = () => {
 
   const renderTaskRow = (t: TaskItem) => {
     const overdue = isTaskOverdue(t);
+    const payout = computeTaskPayout(t);
+    const hasValue = payout.totalValue > 0;
+    const hasCut = payout.isDelayed && payout.cutAmount > 0;
     return (
       <button
         key={t.id}
@@ -153,6 +160,16 @@ export const EmployeeDashboard: React.FC = () => {
             <span>{getServiceConfig(t.serviceCategory).shortLabel}</span>
             <span>·</span>
             <span style={{ color: overdue ? '#c81e24' : undefined }}>Due {formatDateTime(t.deadline)}</span>
+            {hasValue && (
+              <>
+                <span>·</span>
+                <strong style={{ color: hasCut ? '#c81e24' : '#16a34a' }}>
+                  {hasCut
+                    ? `₹${Math.round(payout.netPayout)} (-₹${Math.round(payout.cutAmount)} cut)`
+                    : `Earn ₹${Math.round(payout.totalValue)}`}
+                </strong>
+              </>
+            )}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -219,6 +236,12 @@ export const EmployeeDashboard: React.FC = () => {
               <div className={styles.statLabel}>Overdue</div>
               <div className={`${styles.statValue} ${stats.overdue > 0 ? styles.statValueAlert : ''}`}>
                 {stats.overdue}
+              </div>
+            </div>
+            <div className={styles.statItem}>
+              <div className={styles.statLabel}>To Earn</div>
+              <div className={styles.statValue} style={{ color: '#16a34a' }}>
+                ₹{Math.round(stats.activeEarn).toLocaleString('en-IN')}
               </div>
             </div>
           </div>

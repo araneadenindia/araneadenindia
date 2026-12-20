@@ -26,6 +26,7 @@ import {
   ReplyReference,
   UserRole,
 } from './types';
+import { dispatchConnectPush } from './pushService';
 
 function db() {
   if (!connectDb) throw new Error('Firestore is not configured.');
@@ -249,6 +250,23 @@ export async function sendChatMessage(params: {
   });
 
   await updateDoc(doc(firestore, 'conversations', params.conversation.id), convUpdates);
+
+  const recipients = params.conversation.memberIds.filter((id) => id !== params.sender.uid);
+  if (recipients.length > 0) {
+    const isGroup = params.conversation.type === 'group';
+    void dispatchConnectPush({
+      type: 'chat_message',
+      title: isGroup && params.conversation.name ? `${params.conversation.name} (Group)` : params.sender.name,
+      body: isGroup ? `${params.sender.name}: ${preview.slice(0, 120)}` : preview.slice(0, 120),
+      recipientUids: recipients,
+      data: {
+        conversationId: params.conversation.id,
+        senderName: params.sender.name,
+        senderPhoto: params.sender.photoURL || '',
+      },
+    });
+  }
+
   return msgRef.id;
 }
 
@@ -302,6 +320,22 @@ export async function createCallSession(params: {
     acceptedAt: null,
     endedAt: null,
   });
+  const others = params.conversation.memberIds.filter((id) => id !== params.caller.uid);
+  if (others.length > 0) {
+    void dispatchConnectPush({
+      type: 'incoming_call',
+      title: params.caller.name,
+      body: params.callType === 'video' ? 'Incoming Video Call' : 'Incoming Audio Call',
+      recipientUids: others,
+      data: {
+        callId: callRef.id,
+        conversationId: params.conversation.id,
+        callType: params.callType,
+        callerName: params.caller.name,
+        callerPhoto: params.caller.photoURL || '',
+      },
+    });
+  }
   return callRef.id;
 }
 

@@ -3,15 +3,15 @@ import { Link } from 'react-router-dom';
 import styles from './AdConnectPage.module.css';
 
 // Primary Android APK (arm64-v8a, all modern Android 7–16 phones) served directly from araneaden.com.
-const APK_DOWNLOAD_URL = '/downloads/Aranea-Den-Connect-v1.0.3.apk';
+const APK_DOWNLOAD_URL = '/downloads/Aranea-Den-Connect-v1.0.4.apk';
 const APK_LEGACY_URL =
-  'https://github.com/araneadenindia/araneadenindia/releases/download/ad-connect-v1.0.3/Aranea-Den-Connect-v1.0.3-armeabi-v7a.apk';
-const APK_VERSION = 'v1.0.3';
+  'https://github.com/araneadenindia/araneadenindia/releases/download/ad-connect-v1.0.4/Aranea-Den-Connect-v1.0.4-armeabi-v7a.apk';
+const APK_VERSION = 'v1.0.4';
 const APK_SIZE = '38.4 MB';
 
 // iPhone PWA Web App — zero Apple Developer fee, works immediately on every iPhone via Safari.
 const IOS_WEB_APP_URL = '/connect';
-const IOS_VERSION = 'v1.0.3';
+const IOS_VERSION = 'v1.0.4';
 
 type PlatformTab = 'android' | 'ios';
 
@@ -88,7 +88,7 @@ export const AdConnectPage: React.FC = () => {
             <a
               href={APK_DOWNLOAD_URL}
               className={styles.downloadButton}
-              download="Aranea-Den-Connect-v1.0.3.apk"
+              download="Aranea-Den-Connect-v1.0.4.apk"
               rel="noopener noreferrer"
             >
               <svg
@@ -120,10 +120,10 @@ export const AdConnectPage: React.FC = () => {
             <a
               href={APK_LEGACY_URL}
               className={styles.backLink}
-              download="Aranea-Den-Connect-v1.0.3-armeabi-v7a.apk"
+              download="Aranea-Den-Connect-v1.0.4-armeabi-v7a.apk"
               rel="noopener noreferrer"
             >
-              Older 32-bit Android phone? Download 32-bit APK (32.1 MB)
+              Older 32-bit Android phone? Download 32-bit APK (32.2 MB)
             </a>
 
             <ol className={styles.steps}>

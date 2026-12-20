@@ -23,6 +23,7 @@ import announcementItemHandler from './_routes/cms/announcements/[id].js';
 import uploadSigHandler from './_routes/cms/upload-signature.js';
 import deleteMediaHandler from './_routes/cms/delete-media.js';
 import seedHandler from './_routes/cms/seed.js';
+import connectPushHandler, { pushStatusHandler } from './_routes/connect/push.js';
 
 export default async function handler(req, res) {
   // CORS & Preflight
@@ -93,6 +94,10 @@ export default async function handler(req, res) {
   if (route === 'cms/upload-signature') return uploadSigHandler(req, res);
   if (route === 'cms/delete-media') return deleteMediaHandler(req, res);
   if (route === 'cms/seed') return seedHandler(req, res);
+
+  // AD Connect high-priority FCM push relay (works on Vercel Hobby without Blaze)
+  if (route === 'connect/push') return connectPushHandler(req, res);
+  if (route === 'connect/push-status') return pushStatusHandler(req, res);
 
   // Collections: cms/:resource or cms/:resource/:id
   if (parts[0] === 'cms' && parts[1]) {
